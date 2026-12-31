@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { findTimeline, todayKey, type PeriodKey, type Scope } from "./goals";
+import { findTimeline, goalDayKey, todayKey, type PeriodKey, type Scope } from "./goals";
 import { makePart } from "./blueprint";
 import { goalNoteKey } from "./house";
 import { byDue, reminderNoteKey } from "./reminders";
@@ -185,6 +185,8 @@ interface Actions {
   updatePart: (key: string, id: string, patch: Partial<BlueprintPart>) => void;
   deletePart: (key: string, id: string) => void;
   /** Records what a note page holds; null once the page is empty or gone. */
+  /** Marks a written goal done, or not, on one day. */
+  setGoalDay: (noteKey: string, line: string, day: string, on: boolean) => void;
   addTrip: (trip: Pick<Trip, "countryId" | "year" | "label" | "done">) => string;
   updateTrip: (id: string, patch: Partial<Omit<Trip, "id" | "createdAt">>) => void;
   deleteTrip: (id: string) => void;
@@ -236,6 +238,7 @@ function emptyState(): PlanState {
     habits: defaultHabits(trees),
     tracker: {},
     trips: [],
+    goalDays: {},
   };
 }
 
@@ -667,6 +670,19 @@ export const usePlan = create<PlanStore>()(
         }));
       },
 
+      setGoalDay: (noteKey, line, day, on) =>
+        set((s) => {
+          const key = goalDayKey(noteKey, line);
+          const days = { ...(s.goalDays[key] ?? {}) };
+          if (on) days[day] = true;
+          else delete days[day];
+          return {
+            goalDays: Object.keys(days).length
+              ? { ...s.goalDays, [key]: days }
+              : withoutKeys(s.goalDays, [key]),
+          };
+        }),
+
       addTrip: ({ countryId, year, label, done }) => {
         const id = newId("t");
         set((s) => ({
@@ -750,7 +766,7 @@ export const usePlan = create<PlanStore>()(
     }),
     {
       name: "life-plan-v1",
-      version: 21,
+      version: 22,
       partialize: (s): PlanState => ({
         settings: s.settings,
         focus: s.focus,
@@ -767,6 +783,7 @@ export const usePlan = create<PlanStore>()(
         habits: s.habits,
         tracker: s.tracker,
         trips: s.trips,
+        goalDays: s.goalDays,
       }),
       migrate: async (persisted, version) => {
         const state = persisted as PlanState;
@@ -777,6 +794,7 @@ export const usePlan = create<PlanStore>()(
         state.tracker ??= {};
         if (!state.habits) state.habits = defaultHabits(state.trees ?? seedTrees());
         state.trips ??= [];
+        state.goalDays ??= {};
 
         // The entry tab became a widget board; a plan from before it gets the
         // default layout.
@@ -1075,6 +1093,7 @@ export function exportable(s: PlanState): PlanState {
     habits: s.habits,
     tracker: s.tracker,
     trips: s.trips,
+    goalDays: s.goalDays,
   };
 }
 
@@ -1099,6 +1118,7 @@ export function parsePlan(text: string): (PlanState & { noteBodies?: unknown }) 
       habits: data.habits ?? defaultHabits(data.trees),
       tracker: data.tracker ?? {},
       trips: data.trips ?? [],
+      goalDays: data.goalDays ?? {},
       noteBodies: data.noteBodies,
     };
   } catch {

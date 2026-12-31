@@ -1,9 +1,13 @@
 /**
- * Calendar weeks, Monday to Sunday — the week as a diary keeps it, not the
- * 52-cell grid, whose weeks start on whatever weekday the birth date fell on.
- * A page is keyed by its Monday, so the week of 12 October 2026 is one page
- * however it is reached.
+ * Calendar weeks, shown Sunday to Saturday — the week as a diary keeps it,
+ * not the 52-cell grid, whose weeks start on whatever weekday the birth date
+ * fell on. A page is still keyed by the Monday inside its week, because that
+ * is how every week already written was saved and renaming them would mean
+ * moving the lot; each Sunday-to-Saturday week holds exactly one Monday, so
+ * the key and the week name each other.
  */
+
+import { md, mdyLong } from "./dates";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -27,6 +31,23 @@ export function dateOf(monday: string): Date {
   return new Date(y, (m ?? 1) - 1, d ?? 1);
 }
 
+/**
+ * The Sunday a week is shown as starting on. Pages stay keyed by their
+ * Monday — moving them would mean rewriting every saved week — and the
+ * Sunday before that Monday opens the Sunday-to-Saturday week it sits in.
+ * Every such week holds exactly one Monday, so the two name each other and
+ * nothing already written has to move.
+ */
+export function sundayOf(monday: string): string {
+  return iso(new Date(dateOf(monday).getTime() - DAY));
+}
+
+/** The seven days of a week, Sunday first. */
+export function weekDays(monday: string): string[] {
+  const start = dateOf(sundayOf(monday));
+  return Array.from({ length: 7 }, (_, i) => iso(new Date(start.getTime() + i * DAY)));
+}
+
 /** `delta` weeks along, as a Monday. */
 export function stepWeek(monday: string, delta: number): string {
   return iso(new Date(dateOf(monday).getTime() + delta * 7 * DAY));
@@ -35,24 +56,15 @@ export function stepWeek(monday: string, delta: number): string {
 /** The page behind a calendar week. Its own prefix: the grid's weeks differ. */
 export const calendarWeekKey = (monday: string) => `cweek:${monday}`;
 
-/** "12 – 18 October 2026", or across a month, "28 September – 4 October 2026". */
+/** "10/11 – 10/17/2026". */
 export function weekLabel(monday: string): string {
-  const start = dateOf(monday);
+  const start = dateOf(sundayOf(monday));
   const end = new Date(start.getTime() + 6 * DAY);
-  const month = (d: Date) => d.toLocaleDateString(undefined, { month: "long" });
-  const sameMonth =
-    start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  return sameMonth
-    ? `${start.getDate()} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`
-    : `${start.getDate()} ${month(start)} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`;
+  return `${md(start)} – ${mdyLong(end)}`;
 }
 
-/** The short form the tab carries: "Oct 12 – 18". */
+/** The short form the rail carries: "10/11 – 10/17". */
 export function weekShort(monday: string): string {
-  const start = dateOf(monday);
-  const end = new Date(start.getTime() + 6 * DAY);
-  const short = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  return start.getMonth() === end.getMonth()
-    ? `${short(start)} – ${end.getDate()}`
-    : `${short(start)} – ${short(end)}`;
+  const start = dateOf(sundayOf(monday));
+  return `${md(start)} – ${md(new Date(start.getTime() + 6 * DAY))}`;
 }

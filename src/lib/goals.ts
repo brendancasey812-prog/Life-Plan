@@ -101,3 +101,12 @@ export function trailOf(tree: Tree, id: string): string[] {
   }
   return out;
 }
+
+/**
+ * How a written goal's day record is filed: the page it is on, and the line
+ * itself rather than its position, so moving a goal up the page does not lose
+ * what was already ticked against it.
+ */
+export function goalDayKey(noteKey: string, line: string): string {
+  return `${noteKey}|${line.trim().toLowerCase().slice(0, 80)}`;
+}

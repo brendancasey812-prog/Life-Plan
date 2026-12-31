@@ -1,3 +1,4 @@
+import { mdyLong } from "./dates";
 /**
  * The week grid uses a flat 52 weeks per year so every row lines up. That
  * drifts from the calendar by a day or so a year, which is fine for a life-
@@ -34,8 +35,7 @@ export function cellStart(birthDate: string, age: number, week: number): Date {
 export function formatRange(birthDate: string, age: number, week: number): string {
   const start = cellStart(birthDate, age, week);
   const end = new Date(start.getTime() + 6 * 24 * 60 * 60 * 1000);
-  const fmt = (d: Date) =>
-    d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const fmt = (d: Date) => mdyLong(d);
   return `${fmt(start)} – ${fmt(end)}`;
 }
 

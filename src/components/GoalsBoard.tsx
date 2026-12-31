@@ -9,12 +9,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ImageIcon,
+  PenLine,
   RotateCcw,
   Sparkles,
 } from "lucide-react";
 import { useGoHome } from "@/lib/goHome";
 import { usePlan } from "@/lib/store";
 import { useGoalPage, type Scope } from "@/lib/useGoalPage";
+import { GoalList } from "./GoalList";
 import { NoteEditor } from "./NoteEditor";
 import { NoteGallery } from "./NoteGallery";
 
@@ -30,7 +32,8 @@ export type { Scope };
  * the plan's focus, so the header label and the dashboard's cards follow.
  */
 export function GoalsBoard({ scope }: { scope: Scope }) {
-  const { period, noteKey, trail, canPrev, canNext, isToday, step, today } = useGoalPage(scope);
+  const { period, noteKey, meta, trail, canPrev, canNext, isToday, step, today } =
+    useGoalPage(scope);
 
   const pathname = usePathname();
   useGoHome(pathname, today);
@@ -39,6 +42,7 @@ export function GoalsBoard({ scope }: { scope: Scope }) {
   // plus one for everything that belongs to none of them.
   const map = usePlan((s) => s.trees.map);
   const [layout, setLayout] = useState(0);
+  const [writing, setWriting] = useState(false);
   const headings = useMemo(() => {
     const areas = (map.nodes[map.rootId]?.childIds ?? [])
       .map((id) => map.nodes[id]?.label)
@@ -71,95 +75,103 @@ export function GoalsBoard({ scope }: { scope: Scope }) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-        <header className="pane relative overflow-hidden rounded-2xl border border-edge px-5 py-5 sm:px-7">
-          <div
-            className="pointer-events-none absolute inset-0 -z-10"
-            style={{
-              background:
-                "radial-gradient(120% 140% at 0% 0%, rgba(99,102,241,0.22), transparent 62%), radial-gradient(100% 160% at 100% 0%, rgba(45,212,191,0.14), transparent 60%)",
-            }}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-medium tracking-[0.14em] text-accentink uppercase">
-              {eyebrow}
-            </p>
-            {!isToday && (
-              <button
-                onClick={today}
-                className="flex items-center gap-1.5 rounded-full border border-edge bg-surface px-3 py-1 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
-              >
-                <RotateCcw size={12} />
-                {scope === "year" ? "This year" : "This month"}
-              </button>
-            )}
-          </div>
-          <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => step(-1)}
-                disabled={!canPrev}
-                aria-label={`Previous ${unit}`}
-                className="rounded-full border border-edge bg-surface p-1.5 text-muted transition hover:bg-surface2 hover:text-fg disabled:pointer-events-none disabled:opacity-35"
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{heading}</h1>
-              <button
-                onClick={() => step(1)}
-                disabled={!canNext}
-                aria-label={`Next ${unit}`}
-                className="rounded-full border border-edge bg-surface p-1.5 text-muted transition hover:bg-surface2 hover:text-fg disabled:pointer-events-none disabled:opacity-35"
-              >
-                <ChevronRight size={18} />
-              </button>
-            </div>
-            <span className="flex flex-wrap items-center gap-2">
-              {/* Lays the page out under the life categories. Anything already
-                  written stays where it is. */}
-              <button
-                onClick={() => setLayout((n) => n + 1)}
-                title="Add a heading for each life category, and one for the rest"
-                className="flex items-center gap-1.5 rounded-full border border-edge bg-surface px-3 py-1.5 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
-              >
-                <ListTree size={13} className="text-accentink" />
-                By category
-              </button>
-              <Link
-                href="/life"
-                className="flex items-center gap-1.5 rounded-full border border-edge bg-surface px-3 py-1.5 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
-              >
-                <Sparkles size={13} className="text-accentink" />
-                {trail.join("  ›  ")}
-                <ArrowUpRight size={13} />
-              </Link>
-            </span>
-          </div>
-        </header>
-
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <section className="pane flex min-h-[26rem] flex-col overflow-hidden rounded-2xl border border-edge bg-surface lg:min-h-[34rem]">
-            <NoteEditor
-              noteKey={noteKey}
-              sections={{ names: headings, token: layout, auto: true }}
-              placeholder={
-                scope === "year"
-                  ? "What does this year need to be? Write it down, break it into steps…"
-                  : "What has to happen this month to keep the year on track?"
-              }
-            />
-          </section>
-
-          <section className="pane rounded-2xl border border-edge bg-surface p-4 sm:p-5">
-            <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-muted uppercase">
-              <ImageIcon size={14} className="text-accentink" /> Pictures
-            </h2>
-            <p className="mt-1 mb-4 text-xs text-faint">
-              Screenshots, photos, anything worth looking at.
-            </p>
-            <NoteGallery noteKey={noteKey} />
-          </section>
+      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8">
+        <p className="eyebrow">{eyebrow}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="display text-[1.9rem] leading-none sm:text-[2.6rem]">{heading}</h1>
+          <span className="flex items-center gap-1">
+            <button
+              onClick={() => step(-1)}
+              disabled={!canPrev}
+              aria-label={`The ${unit} before`}
+              className="rounded-full border border-edge p-1.5 text-muted transition enabled:hover:bg-surface2 enabled:hover:text-fg disabled:opacity-30"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              onClick={() => step(1)}
+              disabled={!canNext}
+              aria-label={`The ${unit} after`}
+              className="rounded-full border border-edge p-1.5 text-muted transition enabled:hover:bg-surface2 enabled:hover:text-fg disabled:opacity-30"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </span>
+          {!isToday && (
+            <button
+              onClick={today}
+              className="flex items-center gap-1.5 rounded-full border border-edge px-3 py-1 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
+            >
+              <RotateCcw size={12} />
+              {scope === "year" ? "This year" : "This month"}
+            </button>
+          )}
+          <button
+            onClick={() => setWriting((v) => !v)}
+            className={`ml-auto flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+              writing
+                ? "border-transparent bg-accent text-white"
+                : "border-edge text-muted hover:bg-surface2 hover:text-fg"
+            }`}
+          >
+            <PenLine size={13} /> {writing ? "Done writing" : "Write"}
+          </button>
         </div>
+
+        <Link
+          href="/life"
+          className="mt-2 inline-flex items-center gap-1.5 text-xs text-faint transition hover:text-fg"
+        >
+          <Sparkles size={12} />
+          {trail.join("  ›  ")}
+          <ArrowUpRight size={12} />
+        </Link>
+
+        {/* Done once or not at all: a month's goal and a year's each get the
+            one tick the page itself already holds. */}
+        <div className="mt-7">
+          <GoalList
+            noteKey={noteKey}
+            meta={meta}
+            empty={`Nothing written for this ${unit} yet — press Write and put it down.`}
+          />
+        </div>
+
+        {writing && (
+          <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+            <section className="flex min-h-[26rem] flex-col overflow-hidden rounded-2xl border border-edge bg-surface">
+              <div className="flex justify-end border-b border-edge px-3 py-2">
+                <button
+                  onClick={() => setLayout((n) => n + 1)}
+                  title="Add a heading for each life category, and one for the rest"
+                  className="flex items-center gap-1.5 rounded-full border border-edge px-3 py-1.5 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
+                >
+                  <ListTree size={13} className="text-accentink" />
+                  By category
+                </button>
+              </div>
+              <NoteEditor
+                noteKey={noteKey}
+                sections={{ names: headings, token: layout, auto: true }}
+                placeholder={
+                  scope === "year"
+                    ? "What does this year need to be? Write it down, break it into steps…"
+                    : "What has to happen this month to keep the year on track?"
+                }
+              />
+            </section>
+
+            <section className="rounded-2xl border border-edge bg-surface p-4 sm:p-5">
+              <h2 className="eyebrow flex items-center gap-2">
+                <ImageIcon size={14} className="text-accentink" /> Pictures
+              </h2>
+              <p className="mt-1 mb-4 text-xs text-faint">
+                Screenshots, photos, anything worth looking at.
+              </p>
+              <NoteGallery noteKey={noteKey} />
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );

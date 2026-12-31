@@ -15,7 +15,7 @@ import { useGoHome } from "@/lib/goHome";
 import { usePlan } from "@/lib/store";
 import type { Widget, WidgetKind } from "@/lib/types";
 import { WEEKS_PER_YEAR, currentCell, weeksLived } from "@/lib/weeks";
-import { MONTHS } from "@/lib/seed";
+import { mdyLong } from "@/lib/dates";
 import { WIDGETS, WidgetBody } from "./widgets";
 import { Ring, areaColour } from "./Dial";
 import { periodKey, rateOf } from "@/lib/tracker";
@@ -281,8 +281,7 @@ function Today() {
   return (
     <header className="pb-7">
       <p className="eyebrow">
-        {now.toLocaleDateString(undefined, { weekday: "long" })} · {MONTHS[now.getMonth()]}{" "}
-        {now.getDate()}, {now.getFullYear()}
+        {now.toLocaleDateString(undefined, { weekday: "long" })} · {mdyLong(now)}
       </p>
 
       <div className="mt-3 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">

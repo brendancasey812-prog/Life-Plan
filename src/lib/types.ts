@@ -189,6 +189,14 @@ export interface Habit {
 /** Habit id -> period key -> how many times it was done in that period. */
 export type TrackerLog = Record<string, Record<string, number>>;
 
+/**
+ * Which days a written goal was done on. Keyed `${noteKey}|${line}` so a goal
+ * keeps its record when the page around it is rearranged, then by ISO day.
+ * A goal that is only ever done once — a month's or a year's — uses the tick
+ * already in the page itself; this is for the ones that come round daily.
+ */
+export type GoalDays = Record<string, Record<string, boolean>>;
+
 /** A note page that stands on its own, rather than hanging off a bubble. */
 export interface Page {
   id: string;
@@ -276,6 +284,8 @@ export interface PlanState {
   tracker: TrackerLog;
   /** Where you have been and where you are going, by year. */
   trips: Trip[];
+  /** Which days each written weekly goal was done on. */
+  goalDays: GoalDays;
 }
 
 /** A plan plus every note body, as written by Export and read by Import. */

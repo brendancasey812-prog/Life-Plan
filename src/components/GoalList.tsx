@@ -1,0 +1,164 @@
+"use client";
+
+import { useState } from "react";
+import { Check } from "lucide-react";
+import { goalDayKey } from "@/lib/goals";
+import { metaOf, readNote, updateNote } from "@/lib/notes";
+import { toggleOutlineItem } from "@/lib/outline";
+import { usePlan } from "@/lib/store";
+import type { NoteMeta } from "@/lib/types";
+import { areaColour } from "./Dial";
+
+/**
+ * The goals written on a period's page, read back as something to tick rather
+ * than as a block of text. A week's goals get a dot a day, because that is
+ * how a week is actually kept; a month's or a year's get the one dot the page
+ * already holds, because they are done once or they are not.
+ *
+ * The page itself is unchanged underneath — this reads its lines and writes
+ * back to them, so the editor, the Overview cards and the bubble all still
+ * show the same thing.
+ */
+export function GoalList({
+  noteKey,
+  meta,
+  days,
+  empty,
+}: {
+  noteKey: string;
+  meta?: NoteMeta;
+  /** The dates to give each goal a dot for. Omitted: one dot, done or not. */
+  days?: string[];
+  empty: string;
+}) {
+  const goalDays = usePlan((s) => s.goalDays);
+  const setGoalDay = usePlan((s) => s.setGoalDay);
+  const setNoteMeta = usePlan((s) => s.setNoteMeta);
+  const [busy, setBusy] = useState(false);
+
+  const items = meta?.outline ?? [];
+  const isHeading = (i: { checkable?: boolean }) => i.checkable === false;
+
+  // A heading, then the goals under it. A heading with nothing written under
+  // it yet is left out: the page still has it, but there is nothing to tick.
+  const sections: {
+    heading: string | null;
+    goals: { text: string; done: boolean; at: number }[];
+  }[] = [];
+  items.forEach((item, at) => {
+    if (isHeading(item)) {
+      sections.push({ heading: item.text, goals: [] });
+      return;
+    }
+    if (!sections.length) sections.push({ heading: null, goals: [] });
+    sections[sections.length - 1].goals.push({ text: item.text, done: !!item.done, at });
+  });
+  const shown = sections.filter((s) => s.goals.length);
+
+  /** Ticks the page's own box, which is what a month or a year is kept by. */
+  async function toggle(at: number, text: string) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const body = await readNote(noteKey);
+      const html = body && toggleOutlineItem(body.html, at, text);
+      if (!html) return;
+      setNoteMeta(noteKey, metaOf(await updateNote(noteKey, { html })));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!shown.length) {
+    return <p className="py-8 text-sm text-faint">{empty}</p>;
+  }
+
+  return (
+    <div>
+      {shown.map((section, s) => (
+        <section key={`${section.heading}-${s}`} className="mb-7">
+          {section.heading && (
+            <div className="mb-2.5 flex items-baseline gap-2.5">
+              <span
+                aria-hidden
+                className="h-2 w-2 shrink-0 translate-y-px rounded-full"
+                style={{ background: areaColour(s) }}
+              />
+              <h2 className="display text-[1.05rem]">{section.heading}</h2>
+              <span className="h-px flex-1 bg-edge" />
+              <span className="text-xs text-faint tabular-nums">
+                {section.goals.filter((g) => g.done).length}/{section.goals.length}
+              </span>
+            </div>
+          )}
+
+          <ul>
+            {section.goals.map((goal) => (
+              <li
+                key={`${goal.at}-${goal.text}`}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-edge py-2.5 first:border-t-0"
+              >
+                <span
+                  className={`min-w-0 flex-1 basis-40 text-[1.02rem] ${
+                    goal.done && !days ? "text-faint line-through" : "text-fg"
+                  }`}
+                >
+                  {goal.text}
+                </span>
+
+                {days ? (
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {days.map((day) => {
+                      const on = !!goalDays[goalDayKey(noteKey, goal.text)]?.[day];
+                      const date = new Date(`${day}T00:00:00`);
+                      return (
+                        <button
+                          key={day}
+                          onClick={() => setGoalDay(noteKey, goal.text, day, !on)}
+                          aria-pressed={on}
+                          aria-label={`${goal.text} on ${date.toLocaleDateString(undefined, {
+                            weekday: "long",
+                          })}`}
+                          title={date.toLocaleDateString(undefined, {
+                            weekday: "long",
+                            day: "numeric",
+                            month: "short",
+                          })}
+                          className={`flex h-7 w-7 items-center justify-center rounded-full border text-[10px] transition ${
+                            on
+                              ? "border-transparent bg-done text-white"
+                              : "border-edge2 text-faint hover:border-accent hover:text-accentink"
+                          }`}
+                        >
+                          {on ? (
+                            <Check size={13} />
+                          ) : (
+                            date.toLocaleDateString(undefined, { weekday: "narrow" })
+                          )}
+                        </button>
+                      );
+                    })}
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => void toggle(goal.at, goal.text)}
+                    disabled={busy}
+                    aria-pressed={goal.done}
+                    aria-label={`${goal.done ? "Untick" : "Tick"} ${goal.text}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition ${
+                      goal.done
+                        ? "border-transparent bg-done text-white"
+                        : "border-edge2 text-transparent hover:border-accent hover:text-accent/40"
+                    }`}
+                  >
+                    <Check size={14} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

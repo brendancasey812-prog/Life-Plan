@@ -1,4 +1,5 @@
 import { iso, mondayOf } from "./calendarWeek";
+import { md, mdyLong } from "./dates";
 import type { Cadence, Habit, TrackerLog } from "./types";
 
 /**
@@ -60,12 +61,11 @@ export function periodLabel(cadence: Cadence, key: string): string {
   }
   const d = new Date(`${key}T00:00:00`);
   if (cadence === "daily") {
-    return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    return `${d.toLocaleDateString(undefined, { weekday: "long" })} ${mdyLong(d)}`;
   }
   const end = new Date(d);
   end.setDate(end.getDate() + 6);
-  const short = (x: Date) => x.toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  return `${short(d)} – ${short(end)}`;
+  return `${md(d)} – ${mdyLong(end)}`;
 }
 
 /** Whether a period began before tracking did, so it cannot be ticked. */

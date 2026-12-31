@@ -1,3 +1,4 @@
+import { mdMaybeY } from "./dates";
 import type { Reminder } from "./types";
 
 /** Each reminder has a page behind it, like any other. */
@@ -24,14 +25,7 @@ export function dueLabel(due: string, now = new Date()): { text: string; tone: D
   const date = new Date(`${due}T00:00:00`);
   if (days <= 6)
     return { text: date.toLocaleDateString(undefined, { weekday: "long" }), tone: "soon" };
-  return {
-    text: date.toLocaleDateString(undefined, {
-      day: "numeric",
-      month: "short",
-      year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
-    }),
-    tone: "later",
-  };
+  return { text: mdMaybeY(date, now), tone: "later" };
 }
 
 /** Still to do, soonest first; anything undated after those, and done last. */

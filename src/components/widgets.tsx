@@ -24,7 +24,7 @@ import { planetStyle } from "@/lib/planet";
 import { calendarWeekKey, mondayOf, weekShort } from "@/lib/calendarWeek";
 import { goalNoteKey } from "@/lib/house";
 import { byDue, daysUntil, dueLabel, reminderTitle, type DueTone } from "@/lib/reminders";
-import { MONTHS } from "@/lib/seed";
+import { md } from "@/lib/dates";
 import { countAt, periodKey, streakOf } from "@/lib/tracker";
 import { OutlineList } from "./OutlineList";
 import { WeeklyGoals } from "./WeeklyGoals";
@@ -140,9 +140,7 @@ function DateWidget() {
       </p>
       {/* A single column of four is narrow; the date reads better than it
           wraps. */}
-      <p className="mt-1.5 text-3xl font-semibold tracking-tight text-balance">
-        {MONTHS[now.getMonth()]} {now.getDate()}
-      </p>
+      <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums">{md(now)}</p>
       <p className="text-xl text-muted tabular-nums">{now.getFullYear()}</p>
       <p className="mt-2.5 text-sm text-faint">Week {week + 1} of this year of your life</p>
     </div>
