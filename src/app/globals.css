@@ -46,6 +46,7 @@
   --danger-soft: light-dark(rgb(180 84 74 / 0.14), rgb(229 154 144 / 0.18));
   --danger-ink: light-dark(#94423a, #f0b8b0);
   --done: light-dark(#2f8a6b, #64c79e);
+  --done-soft: light-dark(rgb(47 138 107 / 0.18), rgb(100 199 158 / 0.22));
 
   --cell-done: light-dark(#5aa6cf, #57a8d8);
   --cell: light-dark(rgb(27 36 48 / 0.07), rgb(190 220 245 / 0.06));
@@ -169,6 +170,7 @@
   --color-dangersoft: var(--danger-soft);
   --color-dangerink: var(--danger-ink);
   --color-done: var(--done);
+  --color-donesoft: var(--done-soft);
   --color-celldone: var(--cell-done);
   --color-cell: var(--cell);
   --color-cellpast: var(--cell-past);

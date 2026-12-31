@@ -85,7 +85,8 @@ export type WidgetKind =
   | "weeks"
   | "lifeMap"
   | "recentNotes"
-  | "reminders";
+  | "reminders"
+  | "tracker";
 
 export interface Widget {
   id: string;
@@ -146,6 +147,31 @@ export interface Reminder {
   done: boolean;
   createdAt: number;
 }
+
+/** How often a tracked thing is meant to happen. */
+export type Cadence = "daily" | "weekly" | "monthly";
+
+/**
+ * Something to do on a repeating interval — the gym, a ride, the books — with
+ * the life category it counts towards. The category is a bubble id in the
+ * `map` tree, so the five areas the plan is built around are the same ones the
+ * tracker reports against rather than a second list beside them.
+ */
+export interface Habit {
+  id: string;
+  title: string;
+  cadence: Cadence;
+  /** Times per period it should happen. 1 is a plain tick. */
+  target: number;
+  /** Bubble id in the `map` tree, or null for anything uncategorised. */
+  categoryId: string | null;
+  createdAt: number;
+  /** Set rather than deleted, so what was already ticked still counts. */
+  archivedAt?: number;
+}
+
+/** Habit id -> period key -> how many times it was done in that period. */
+export type TrackerLog = Record<string, Record<string, number>>;
 
 /** A note page that stands on its own, rather than hanging off a bubble. */
 export interface Page {
@@ -229,6 +255,9 @@ export interface PlanState {
   /** The long horizon: what should be true by when. */
   goals: LifeGoal[];
   house: HousePlan;
+  /** What is done on a repeating interval, and every tick made against it. */
+  habits: Habit[];
+  tracker: TrackerLog;
 }
 
 /** A plan plus every note body, as written by Export and read by Import. */

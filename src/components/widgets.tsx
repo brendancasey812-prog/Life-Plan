@@ -18,14 +18,17 @@ import {
   PenLine,
   Sparkles,
   Target,
+  Repeat,
 } from "lucide-react";
 import { planetStyle } from "@/lib/planet";
 import { calendarWeekKey, mondayOf, weekShort } from "@/lib/calendarWeek";
 import { goalNoteKey } from "@/lib/house";
 import { byDue, daysUntil, dueLabel, reminderTitle, type DueTone } from "@/lib/reminders";
 import { MONTHS } from "@/lib/seed";
+import { countAt, periodKey, streakOf } from "@/lib/tracker";
 import { OutlineList } from "./OutlineList";
 import { WeeklyGoals } from "./WeeklyGoals";
+import { useHydrated } from "@/lib/hydrated";
 import { byTargetAge, usePlan } from "@/lib/store";
 import type { NoteMeta, WidgetKind } from "@/lib/types";
 import { useGoalPage, type Scope } from "@/lib/useGoalPage";
@@ -51,6 +54,7 @@ export const WIDGETS: Record<WidgetKind, { label: string; hint: string; icon: ty
   lifeMap: { label: "Life Categories", hint: "What you build your life around", icon: Compass },
   recentNotes: { label: "Recent pages", hint: "What you wrote last", icon: NotebookPen },
   reminders: { label: "Reminders", hint: "What is due, soonest first", icon: BellRing },
+  tracker: { label: "Tracker", hint: "What you keep up, and whether you did", icon: Repeat },
 };
 
 export function WidgetBody({ kind, id }: { kind: WidgetKind; id: string }) {
@@ -85,6 +89,8 @@ export function WidgetBody({ kind, id }: { kind: WidgetKind; id: string }) {
       return <RecentNotesWidget />;
     case "reminders":
       return <RemindersWidget />;
+    case "tracker":
+      return <TrackerWidget />;
   }
 }
 
@@ -445,6 +451,95 @@ function LifeGoalsWidget() {
 }
 
 /** What is due, soonest first, with anything overdue called out. */
+/**
+ * This week's tracker, as a card: today's box for anything daily, and the
+ * count so far for anything weekly or monthly. Ticking here writes the same
+ * tick the Tracker tab does.
+ */
+function TrackerWidget() {
+  const habits = usePlan((s) => s.habits);
+  const log = usePlan((s) => s.tracker);
+  const setTick = usePlan((s) => s.setTick);
+  const [expanded, setExpanded] = useState(false);
+
+  // Only knowable in the browser: a static build would bake a stale date in.
+  const hydrated = useHydrated();
+  const now = hydrated ? new Date() : null;
+
+  const live = habits.filter((h) => !h.archivedAt);
+  const shown = expanded ? live : live.slice(0, 5);
+
+  return (
+    <div className="flex h-full flex-col">
+      <Link href="/tracker" className="flex items-baseline justify-between gap-2">
+        <span className="text-base font-medium">Tracker</span>
+        <ArrowUpRight size={17} className="shrink-0 text-faint" />
+      </Link>
+
+      {!now ? (
+        <p className="mt-3 text-base text-faint">Loading…</p>
+      ) : live.length === 0 ? (
+        <p className="mt-3 text-base text-faint">
+          Nothing tracked yet — open it to add the first thing.
+        </p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {shown.map((habit) => {
+            const key = periodKey(habit.cadence, now);
+            const count = countAt(log, habit.id, key);
+            const target = habit.cadence === "daily" ? 1 : Math.max(1, habit.target);
+            const done = count >= target;
+            const streak = streakOf(log, habit, key);
+            return (
+              <li key={habit.id} className="flex items-center gap-2.5">
+                <button
+                  onClick={() => setTick(habit.id, key, done ? 0 : count + 1)}
+                  aria-pressed={done}
+                  aria-label={`${done ? "Clear" : "Tick"} ${habit.title}`}
+                  className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition ${
+                    done
+                      ? "border-transparent bg-done text-white"
+                      : count > 0
+                        ? // Begun but not met: the ring says so, so a part-done
+                          // week does not read as an untouched one.
+                          "border-done bg-donesoft text-transparent"
+                        : "border-edge2 text-transparent hover:border-accent hover:text-accent/40"
+                  }`}
+                >
+                  <Check size={12} />
+                </button>
+                <span
+                  className={`min-w-0 flex-1 truncate text-base ${done ? "text-faint" : "text-muted"}`}
+                >
+                  {habit.title}
+                </span>
+                {target > 1 && (
+                  <span className="shrink-0 text-sm text-faint tabular-nums">
+                    {count}/{target}
+                  </span>
+                )}
+                {streak > 1 && (
+                  <span className="shrink-0 text-xs text-accentink tabular-nums">{streak}×</span>
+                )}
+              </li>
+            );
+          })}
+          {live.length > 5 && (
+            <li className="pl-[28px] text-sm">
+              <button
+                onClick={() => setExpanded((v) => !v)}
+                className="text-faint transition hover:text-fg"
+              >
+                {expanded ? "Show less" : `+${live.length - 5} more`}
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function RemindersWidget() {
   const reminders = usePlan((s) => s.reminders);
   const updateReminder = usePlan((s) => s.updateReminder);

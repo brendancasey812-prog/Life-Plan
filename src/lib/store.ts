@@ -21,6 +21,8 @@ import type {
   Blueprint,
   BlueprintPart,
   Bubble,
+  Cadence,
+  Habit,
   Focus,
   HousePlan,
   LifeGoal,
@@ -76,10 +78,39 @@ function defaultGoals(): LifeGoal[] {
   ];
 }
 
+/**
+ * What the tracker starts with: the things named when it was asked for. They
+ * are ordinary habits — rename them, change how often, or throw them out.
+ * Each is hung off a category by the label its bubble was seeded with, so a
+ * tick counts towards the same five areas the rest of the plan is built on.
+ */
+function defaultHabits(trees: Record<TreeId, Tree>): Habit[] {
+  const map = trees.map;
+  const idOf = (label: string) =>
+    Object.values(map?.nodes ?? {}).find((n) => n.label === label)?.id ?? null;
+
+  const seeds: [string, Cadence, number, string][] = [
+    ["Gym", "weekly", 3, "Personal Health"],
+    ["Running", "weekly", 2, "Personal Health"],
+    ["Basketball", "weekly", 1, "Personal Health"],
+    ["Climbing", "weekly", 1, "Outdoors"],
+  ];
+
+  return seeds.map(([title, cadence, target, category], i) => ({
+    id: `h_seed${i}`,
+    title,
+    cadence,
+    target,
+    categoryId: idOf(category),
+    createdAt: Date.now(),
+  }));
+}
+
 /** What the entry tab starts as: age first, then the rest of the plan. */
 export function defaultWidgets(): Widget[] {
   const kinds: [WidgetKind, 1 | 2 | 3 | 4][] = [
     ["age", 4],
+    ["tracker", 2],
     ["yearGoals", 4],
     ["lastYearGoals", 4],
     ["monthGoals", 4],
@@ -153,6 +184,11 @@ interface Actions {
   updatePart: (key: string, id: string, patch: Partial<BlueprintPart>) => void;
   deletePart: (key: string, id: string) => void;
   /** Records what a note page holds; null once the page is empty or gone. */
+  addHabit: (habit: Pick<Habit, "title" | "cadence" | "target" | "categoryId">) => string;
+  updateHabit: (id: string, patch: Partial<Omit<Habit, "id" | "createdAt">>) => void;
+  deleteHabit: (id: string) => void;
+  /** Sets how many times a habit was done in one period. */
+  setTick: (id: string, key: string, count: number) => void;
   setNoteMeta: (key: string, meta: NoteMeta | null) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   replaceAll: (next: PlanState) => void;
@@ -179,10 +215,11 @@ function initialFocus(now = new Date()): Focus {
 }
 
 function emptyState(): PlanState {
+  const trees = seedTrees();
   return {
     settings: { ...DEFAULT_SETTINGS },
     focus: initialFocus(),
-    trees: seedTrees(),
+    trees,
     weeks: {},
     pages: [],
     reminders: [],
@@ -192,6 +229,8 @@ function emptyState(): PlanState {
     widgets: defaultWidgets(),
     goals: defaultGoals(),
     house: defaultHouse(),
+    habits: defaultHabits(trees),
+    tracker: {},
   };
 }
 
@@ -269,8 +308,9 @@ function withTree(state: PlanState, treeId: TreeId, next: Tree): Pick<PlanState,
   return { trees: { ...state.trees, [treeId]: next } };
 }
 
-function withoutKeys(notes: Record<string, NoteMeta>, keys: string[]): Record<string, NoteMeta> {
-  const next = { ...notes };
+/** A copy of a record with some keys dropped. */
+function withoutKeys<T>(record: Record<string, T>, keys: string[]): Record<string, T> {
+  const next = { ...record };
   for (const key of keys) delete next[key];
   return next;
 }
@@ -622,6 +662,60 @@ export const usePlan = create<PlanStore>()(
         }));
       },
 
+      addHabit: ({ title, cadence, target, categoryId }) => {
+        const id = newId("h");
+        set((s) => ({
+          habits: [
+            ...s.habits,
+            {
+              id,
+              title: title.trim(),
+              cadence,
+              target: Math.max(1, Math.round(target) || 1),
+              categoryId,
+              createdAt: Date.now(),
+            },
+          ],
+        }));
+        return id;
+      },
+
+      updateHabit: (id, patch) =>
+        set((s) => ({
+          habits: s.habits.map((h) =>
+            h.id === id
+              ? {
+                  ...h,
+                  ...patch,
+                  ...(patch.target === undefined
+                    ? {}
+                    : { target: Math.max(1, Math.round(patch.target) || 1) }),
+                }
+              : h,
+          ),
+        })),
+
+      // The ticks go with it: a habit nobody is keeping is not a habit whose
+      // history is worth carrying, and leaving it would quietly grow the
+      // saved plan forever.
+      deleteHabit: (id) =>
+        set((s) => ({
+          habits: s.habits.filter((h) => h.id !== id),
+          tracker: withoutKeys(s.tracker, [id]),
+        })),
+
+      setTick: (id, key, count) =>
+        set((s) => {
+          const rows = { ...(s.tracker[id] ?? {}) };
+          if (count <= 0) delete rows[key];
+          else rows[key] = count;
+          return {
+            tracker: Object.keys(rows).length
+              ? { ...s.tracker, [id]: rows }
+              : withoutKeys(s.tracker, [id]),
+          };
+        }),
+
       setNoteMeta: (key, meta) =>
         set((s) =>
           meta ? { notes: { ...s.notes, [key]: meta } } : { notes: withoutKeys(s.notes, [key]) },
@@ -635,7 +729,7 @@ export const usePlan = create<PlanStore>()(
     }),
     {
       name: "life-plan-v1",
-      version: 19,
+      version: 20,
       partialize: (s): PlanState => ({
         settings: s.settings,
         focus: s.focus,
@@ -649,13 +743,29 @@ export const usePlan = create<PlanStore>()(
         widgets: s.widgets,
         goals: s.goals,
         house: s.house,
+        habits: s.habits,
+        tracker: s.tracker,
       }),
       migrate: async (persisted, version) => {
         const state = persisted as PlanState;
+
+        // The tracker is new. A plan saved before it gets the habits a new
+        // one starts with and an empty log, so there is something to tick
+        // rather than an empty screen to be furnished first.
+        state.tracker ??= {};
+        if (!state.habits) state.habits = defaultHabits(state.trees ?? seedTrees());
+
         // The entry tab became a widget board; a plan from before it gets the
         // default layout.
         if (!state.widgets?.length) state.widgets = defaultWidgets();
         state.reminders ??= [];
+
+        // Same for the tracker card: a board arranged before it existed would
+        // never show it, and a tracker nobody can see is not a tracker. It
+        // goes at the front, with the rest of what the week is made of.
+        if (!state.widgets.some((w) => w.kind === "tracker")) {
+          state.widgets = [{ id: newId("w"), kind: "tracker", span: 2 }, ...state.widgets];
+        }
 
         // A board arranged before reminders existed would never show them, so
         // put one in beside the goals rather than leaving it to be found.
@@ -939,6 +1049,8 @@ export function exportable(s: PlanState): PlanState {
     widgets: s.widgets,
     goals: s.goals,
     house: s.house,
+    habits: s.habits,
+    tracker: s.tracker,
   };
 }
 
@@ -960,6 +1072,8 @@ export function parsePlan(text: string): (PlanState & { noteBodies?: unknown }) 
       widgets: data.widgets?.length ? data.widgets : defaultWidgets(),
       goals: data.goals ?? defaultGoals(),
       house: { ...defaultHouse(), ...data.house },
+      habits: data.habits ?? defaultHabits(data.trees),
+      tracker: data.tracker ?? {},
       noteBodies: data.noteBodies,
     };
   } catch {

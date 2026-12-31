@@ -41,7 +41,7 @@ const BANDS: { key: string; label: string; note: string; kinds: WidgetKind[] }[]
     key: "now",
     label: "This week",
     note: "What is in front of you",
-    kinds: ["weekGoals", "weeklyGoals", "reminders", "scratch", "date"],
+    kinds: ["tracker", "weekGoals", "weeklyGoals", "reminders", "scratch", "date"],
   },
   {
     key: "year",
