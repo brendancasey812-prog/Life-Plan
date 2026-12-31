@@ -20,75 +20,85 @@
      one switch rather than being written out per theme. */
   --dk: 0;
 
-  --fg: light-dark(#1b2430, #e6edf3);
-  --muted: light-dark(#51606f, #9fb0c0);
-  --faint: light-dark(#7e8d9c, #68798a);
+  --fg: light-dark(#17191d, #f2f4f6);
+  --muted: light-dark(#596069, #a8b0ba);
+  --faint: light-dark(#878f99, #6d757f);
 
-  /* Cool, glassy surfaces that sit over the wash and catch a light edge.
-     Nothing here is opaque: the colour behind a panel is meant to come
-     through it, which is what gives the stack its depth. */
-  --surface: light-dark(rgb(255 255 255 / 0.62), rgb(140 170 200 / 0.08));
-  --surface-2: light-dark(rgb(255 255 255 / 0.85), rgb(140 170 200 / 0.14));
-  --surface-3: light-dark(rgb(27 36 48 / 0.12), rgb(140 170 200 / 0.22));
-  --edge: light-dark(rgb(27 36 48 / 0.1), rgb(190 220 245 / 0.12));
-  --edge-2: light-dark(rgb(27 36 48 / 0.24), rgb(190 220 245 / 0.26));
+  --surface: light-dark(#ffffff, #14171b);
+  --surface-2: light-dark(#f4f5f7, #1b1f24);
+  --surface-3: light-dark(#e6e8ec, #262b31);
+  --edge: light-dark(rgb(23 25 29 / 0.1), rgb(242 244 246 / 0.09));
+  --edge-2: light-dark(rgb(23 25 29 / 0.22), rgb(242 244 246 / 0.22));
 
-  --sheet: light-dark(rgb(247 250 252 / 0.95), rgb(12 18 25 / 0.95));
-  --sheet-solid: light-dark(rgb(247 250 252), rgb(12 18 25));
-  --scrim: light-dark(rgb(16 26 36 / 0.34), rgb(3 7 11 / 0.66));
+  --sheet: light-dark(rgb(255 255 255 / 0.97), rgb(16 19 22 / 0.97));
+  --sheet-solid: light-dark(rgb(255 255 255), rgb(16 19 22));
+  --scrim: light-dark(rgb(16 19 22 / 0.34), rgb(4 6 8 / 0.68));
 
-  /* Aqua: brighter than the sage, because it has to carry on a dark ground. */
-  --accent: light-dark(#157f73, #5fd3bb);
-  --accent-soft: light-dark(rgb(21 127 115 / 0.13), rgb(95 211 187 / 0.16));
-  --accent-ink: light-dark(#0f6a60, #86e3cf);
+  /* Amber: warm and awake, which teal was not. The rings carry the colour
+     of the category they are for, so the accent is only the app's own. */
+  --accent: light-dark(#b96a18, #f2a24b);
+  --accent-soft: light-dark(rgb(185 106 24 / 0.12), rgb(242 162 75 / 0.16));
+  --accent-ink: light-dark(#9e5a11, #f7bd7f);
 
-  --danger: light-dark(#b4544a, #e59a90);
-  --danger-soft: light-dark(rgb(180 84 74 / 0.14), rgb(229 154 144 / 0.18));
-  --danger-ink: light-dark(#94423a, #f0b8b0);
-  --done: light-dark(#2f8a6b, #64c79e);
-  --done-soft: light-dark(rgb(47 138 107 / 0.18), rgb(100 199 158 / 0.22));
+  --danger: light-dark(#b3463c, #e58a7e);
+  --danger-soft: light-dark(rgb(179 70 60 / 0.12), rgb(229 138 126 / 0.16));
+  --danger-ink: light-dark(#94382f, #efa89e);
+  --done: light-dark(#3f8f5f, #57c285);
 
-  --cell-done: light-dark(#5aa6cf, #57a8d8);
-  --cell: light-dark(rgb(27 36 48 / 0.07), rgb(190 220 245 / 0.06));
-  --cell-past: light-dark(rgb(27 36 48 / 0.22), rgb(190 220 245 / 0.26));
-  --cell-hover: light-dark(rgb(27 36 48 / 0.38), rgb(190 220 245 / 0.46));
+  --cell-done: light-dark(#5b8fc9, #6aa4de);
+  --cell: light-dark(rgb(23 25 29 / 0.07), rgb(242 244 246 / 0.07));
+  --cell-past: light-dark(rgb(23 25 29 / 0.24), rgb(242 244 246 / 0.26));
+  --cell-hover: light-dark(rgb(23 25 29 / 0.42), rgb(242 244 246 / 0.46));
 
-  --note-mark: light-dark(rgb(214 186 108 / 0.45), rgb(222 196 120 / 0.26));
-  --note-strong: light-dark(#0d1319, #f4f8fb);
+  --note-mark: light-dark(rgb(214 186 108 / 0.42), rgb(222 196 120 / 0.26));
+  --note-strong: light-dark(#0c0e10, #f8fafb);
 
-  /* Tiles glow rather than sit flat: more saturation, more light at the top
-     edge, and a cast shadow in the tile's own hue. */
-  --b-on-s: calc(42% + var(--dk) * 8%);
-  --b-on-s2: calc(50% + var(--dk) * 10%);
-  --b-on-l1: calc(42% + var(--dk) * 4%);
-  --b-on-l2: calc(27% - var(--dk) * 1%);
+  --b-on-s: calc(48% + var(--dk) * 6%);
+  --b-on-s2: calc(54% + var(--dk) * 6%);
+  --b-on-l1: calc(46% + var(--dk) * 4%);
+  --b-on-l2: calc(33% + var(--dk) * 2%);
   --b-on-a: 1;
-  --b-dim-s: 24%;
-  --b-dim-s2: 20%;
+  --b-dim-s: 22%;
+  --b-dim-s2: 18%;
   --b-dim-l1: calc(46% - var(--dk) * 6%);
   --b-dim-l2: calc(38% - var(--dk) * 8%);
-  --b-dim-a: calc(1 - var(--dk) * 0.12);
-  --b-ring-a: calc(0.7 + var(--dk) * 0.05);
-  --b-shadow-a: calc(0.14 + var(--dk) * 0.22);
+  --b-dim-a: 1;
+  --b-ring-a: 0.7;
+  --b-shadow-a: calc(0.12 + var(--dk) * 0.2);
 
-  /* Evening: a teal low on the left, an indigo high on the right, over ink. */
+  /* Flat and dark, so the lit rings are the only bright thing on it. */
   --page-bg:
     radial-gradient(
-      1000px 700px at 0% 100%,
-      light-dark(rgb(21 127 115 / 0.16), rgb(16 122 110 / 0.3)),
-      transparent 60%
-    ),
-    radial-gradient(
-      1100px 760px at 100% -10%,
-      light-dark(rgb(74 96 158 / 0.14), rgb(66 86 158 / 0.3)),
+      900px 520px at 12% -8%,
+      light-dark(rgb(185 106 24 / 0.07), rgb(242 162 75 / 0.09)),
       transparent 62%
     ),
-    radial-gradient(
-      700px 500px at 52% 46%,
-      light-dark(rgb(255 255 255 / 0.3), rgb(40 70 90 / 0.18)),
-      transparent 70%
-    ),
-    light-dark(#e8eef1, #090d12);
+    light-dark(#f7f8f9, #0d0f12);
+}
+
+.raise {
+  box-shadow:
+    0 1px 1px light-dark(rgb(16 19 22 / 0.05), rgb(0 0 0 / 0.4)),
+    0 12px 26px -18px light-dark(rgb(16 19 22 / 0.4), rgb(0 0 0 / 0.9));
+}
+
+.raise-2 {
+  box-shadow: 0 24px 48px -28px light-dark(rgb(16 19 22 / 0.5), rgb(0 0 0 / 0.95));
+}
+
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Figures are the point here, so they get the weight and the tight set. */
+.display {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-weight: 650;
+  letter-spacing: -0.035em;
 }
 
 /* Raised: a card off the page. Two shadows — a tight one for the edge and a

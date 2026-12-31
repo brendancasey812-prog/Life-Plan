@@ -11,6 +11,8 @@ import {
   TRACKER_FROM,
   countAt,
   daysOf,
+  metAt,
+  windowOf,
   periodKey,
   periodLabel,
   rateOf,
@@ -18,6 +20,7 @@ import {
   streakOf,
 } from "@/lib/tracker";
 import type { Cadence, Habit, TrackerLog } from "@/lib/types";
+import { Ring, Run, areaColour } from "./Dial";
 
 /** How many periods back a rate is read over, by how often it comes round. */
 const WINDOW: Record<Cadence, number> = { daily: 28, weekly: 8, monthly: 6 };
@@ -70,17 +73,17 @@ export function Tracker() {
     const root = tree.nodes[tree.rootId];
     const areas = (root?.childIds ?? []).map((id) => tree.nodes[id]).filter(Boolean);
     const known = new Set(areas.map((a) => a.id));
-    const groups = areas.map((area) => ({
+    const groups = areas.map((area, i) => ({
       id: area.id as string | null,
       label: area.label,
-      hue: area.hue,
+      colour: areaColour(i),
       items: habits.filter((h) => !h.archivedAt && h.categoryId === area.id),
     }));
     const loose = habits.filter(
       (h) => !h.archivedAt && (!h.categoryId || !known.has(h.categoryId)),
     );
     if (loose.length) {
-      groups.push({ id: null, label: "Anything else", hue: 210, items: loose });
+      groups.push({ id: null, label: "Anything else", colour: "var(--faint)", items: loose });
     }
     return groups.filter((g) => g.items.length > 0);
   }, [tree, habits]);
@@ -134,6 +137,25 @@ export function Tracker() {
           </span>
         </div>
 
+        {categories.length > 0 && (
+          <div className="mt-6 flex flex-wrap items-start gap-6 border-y border-edge py-5">
+            {categories.map((group) => {
+              const rate = groupRate(group.items, log, week);
+              return (
+                <Ring
+                  key={group.label}
+                  value={rate.met}
+                  of={Math.max(1, rate.of)}
+                  size={64}
+                  colour={group.colour}
+                  label={group.label}
+                  centre={rate.of ? `${Math.round((rate.met / rate.of) * 100)}%` : "–"}
+                />
+              );
+            })}
+          </div>
+        )}
+
         {atStart && (
           <p className="mt-2 text-xs text-faint">Tracking starts here — the first week of 2027.</p>
         )}
@@ -149,11 +171,10 @@ export function Tracker() {
                 <span
                   aria-hidden
                   className="h-2.5 w-2.5 shrink-0 translate-y-px rounded-full"
-                  style={{ background: `hsl(${group.hue} 42% 46%)` }}
+                  style={{ background: group.colour }}
                 />
                 <h2 className="display text-[1.15rem]">{group.label}</h2>
                 <span className="h-px flex-1 bg-edge" />
-                <GroupRate items={group.items} log={log} week={week} />
               </div>
 
               <ul className="space-y-1">
@@ -166,6 +187,7 @@ export function Tracker() {
                     days={days}
                     month={month}
                     today={today}
+                    colour={group.colour}
                     onTick={(key, count) => setTick(habit.id, key, count)}
                     onRename={(title) => updateHabit(habit.id, { title })}
                     onDelete={() => setPendingDelete(habit.id)}
@@ -227,7 +249,7 @@ export function Tracker() {
 }
 
 /** How a whole category went over the stretch behind this week. */
-function GroupRate({ items, log, week }: { items: Habit[]; log: TrackerLog; week: string }) {
+function groupRate(items: Habit[], log: TrackerLog, week: string): { met: number; of: number } {
   let met = 0;
   let of = 0;
   for (const habit of items) {
@@ -236,14 +258,7 @@ function GroupRate({ items, log, week }: { items: Habit[]; log: TrackerLog; week
     met += here.met;
     of += here.of;
   }
-  // One period in is not a record of anything, and "0% kept" on the first
-  // week reads as a telling-off for not having started yet.
-  if (of < 2) return null;
-  return (
-    <span className="shrink-0 text-xs text-faint tabular-nums">
-      {Math.round((met / of) * 100)}% kept
-    </span>
-  );
+  return { met, of };
 }
 
 function HabitRow({
@@ -253,11 +268,13 @@ function HabitRow({
   days,
   month,
   today,
+  colour,
   onTick,
   onRename,
   onDelete,
 }: {
   habit: Habit;
+  colour: string;
   log: TrackerLog;
   week: string;
   days: string[];
@@ -268,6 +285,11 @@ function HabitRow({
   onDelete: () => void;
 }) {
   const periodFor = habit.cadence === "weekly" ? week : month;
+  const target = habit.cadence === "daily" ? 1 : Math.max(1, habit.target);
+  const anchor = habit.cadence === "daily" ? today || week : periodFor;
+  const run = windowOf(habit.cadence, anchor, habit.cadence === "daily" ? 14 : 10).map((k) =>
+    metAt(log, habit, k),
+  );
   const streak = streakOf(log, habit, habit.cadence === "daily" ? today || week : periodFor);
   const rate = rateOf(
     log,
@@ -300,6 +322,11 @@ function HabitRow({
           </span>
         )}
 
+        {/* The shape of the run behind it, oldest on the left. */}
+        <span className="hidden sm:flex">
+          <Run marks={run} colour={colour} />
+        </span>
+
         {habit.cadence === "daily" ? (
           <span className="flex items-center gap-1">
             {days.map((day, i) => (
@@ -314,24 +341,24 @@ function HabitRow({
             ))}
           </span>
         ) : (
-          <span className="flex items-center gap-1">
-            {Array.from({ length: Math.max(1, habit.target) }, (_, i) => {
+          // One ring instead of a row of boxes: a press fills the next
+          // segment, and a full ring empties.
+          <button
+            onClick={() => {
               const count = countAt(log, habit.id, periodFor);
-              return (
-                <Cell
-                  key={i}
-                  label={`${habit.title}, ${i + 1} of ${habit.target}`}
-                  on={count > i}
-                  // Filling to here, or back to here if it is already filled.
-                  onClick={() => onTick(periodFor, count > i ? i : i + 1)}
-                />
-              );
-            })}
-            <span className="ml-1 w-12 text-xs text-faint tabular-nums">
-              {countAt(log, habit.id, periodFor)}/{Math.max(1, habit.target)}
-              <span className="sr-only"> this {habit.cadence === "weekly" ? "week" : "month"}</span>
-            </span>
-          </span>
+              onTick(periodFor, count >= target ? 0 : count + 1);
+            }}
+            aria-label={`${habit.title}: ${countAt(log, habit.id, periodFor)} of ${target} this ${habit.cadence === "weekly" ? "week" : "month"}`}
+            className="rounded-full transition hover:brightness-125"
+          >
+            <Ring
+              value={countAt(log, habit.id, periodFor)}
+              of={target}
+              size={44}
+              colour={colour}
+              centre={`${countAt(log, habit.id, periodFor)}/${target}`}
+            />
+          </button>
         )}
 
         <button

@@ -17,6 +17,9 @@ import type { Widget, WidgetKind } from "@/lib/types";
 import { WEEKS_PER_YEAR, currentCell, weeksLived } from "@/lib/weeks";
 import { MONTHS } from "@/lib/seed";
 import { WIDGETS, WidgetBody } from "./widgets";
+import { Ring, areaColour } from "./Dial";
+import { periodKey, rateOf } from "@/lib/tracker";
+import { useHydrated } from "@/lib/hydrated";
 
 /**
  * How wide a card sits on the board. Four columns on a wide screen, two on a
@@ -240,41 +243,79 @@ export function Dashboard() {
  */
 function Today() {
   const { birthDate, lifespan, name } = usePlan((s) => s.settings);
+  const habits = usePlan((s) => s.habits);
+  const log = usePlan((s) => s.tracker);
+  const tree = usePlan((s) => s.trees.map);
+  const hydrated = useHydrated();
+
   const { age, week } = currentCell(birthDate);
   const lived = weeksLived(birthDate);
   const total = (lifespan + 1) * WEEKS_PER_YEAR;
   const through = Math.min(100, Math.round((week / WEEKS_PER_YEAR) * 100));
   const now = new Date();
 
+  // One ring per area of the plan, filled by how the tracked things under it
+  // are actually going. The week as five shapes, read in a glance.
+  const rings = useMemo(() => {
+    if (!hydrated) return [];
+    const root = tree.nodes[tree.rootId];
+    const today = new Date();
+    return (root?.childIds ?? [])
+      .map((id) => tree.nodes[id])
+      .filter(Boolean)
+      .map((area, i) => {
+        const mine = habits.filter((h) => !h.archivedAt && h.categoryId === area.id);
+        let met = 0;
+        let of = 0;
+        for (const habit of mine) {
+          const span = habit.cadence === "daily" ? 28 : habit.cadence === "weekly" ? 8 : 6;
+          const here = rateOf(log, habit, periodKey(habit.cadence, today), span);
+          met += here.met;
+          of += here.of;
+        }
+        return { id: area.id, label: area.label, colour: areaColour(i), met, of };
+      })
+      .filter((r) => r.of > 0);
+  }, [hydrated, tree, habits, log]);
+
   return (
-    <div>
+    <header className="pb-7">
       <p className="eyebrow">
         {now.toLocaleDateString(undefined, { weekday: "long" })} · {MONTHS[now.getMonth()]}{" "}
         {now.getDate()}, {now.getFullYear()}
       </p>
-      <h1 className="display mt-1 text-[2rem] leading-tight sm:text-[2.6rem]">
-        {name ? `${name}, ` : ""}
-        <span className="tabular-nums">{age}</span> and week{" "}
-        <span className="tabular-nums">{week + 1}</span>
-      </h1>
-      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
-        <span className="flex items-center gap-2.5">
-          <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface3 sm:w-40">
-            <span
-              className="block h-full rounded-full bg-accent"
-              style={{ width: `${through}%` }}
-            />
-          </span>
-          <span className="tabular-nums">
-            {through}% through your {age + 1}th year
-          </span>
-        </span>
-        <span className="text-faint">
-          <span className="tabular-nums text-muted">{lived.toLocaleString()}</span> weeks lived of{" "}
-          <span className="tabular-nums">{total.toLocaleString()}</span>
-        </span>
+
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div>
+          <h1 className="display text-[2.4rem] leading-none sm:text-[3.4rem]">
+            {name ? `${name}, ` : ""}
+            <span className="tabular-nums">{age}</span>
+          </h1>
+          <p className="mt-2.5 text-sm text-muted">
+            Week <span className="tabular-nums text-fg">{week + 1}</span> ·{" "}
+            <span className="tabular-nums text-fg">{through}%</span> through your {age + 1}th year ·{" "}
+            <span className="tabular-nums">{lived.toLocaleString()}</span> weeks lived of{" "}
+            <span className="tabular-nums">{total.toLocaleString()}</span>
+          </p>
+        </div>
+
+        {rings.length > 0 && (
+          <div className="flex flex-wrap items-start gap-5">
+            {rings.map((r) => (
+              <Ring
+                key={r.id}
+                value={r.met}
+                of={Math.max(1, r.of)}
+                size={58}
+                colour={r.colour}
+                label={r.label}
+                centre={`${Math.round((r.met / r.of) * 100)}%`}
+              />
+            ))}
+          </div>
+        )}
       </div>
-    </div>
+    </header>
   );
 }
 
