@@ -101,38 +101,6 @@
   letter-spacing: -0.035em;
 }
 
-/* Raised: a card off the page. Two shadows — a tight one for the edge and a
-   wide soft one for the lift — so it reads as a sheet above the desk. */
-.raise {
-  box-shadow:
-    inset 0 1px 0 0 light-dark(rgb(255 255 255 / 0.7), rgb(190 220 245 / 0.1)),
-    0 1px 1px light-dark(rgb(16 26 36 / 0.06), rgb(0 0 0 / 0.4)),
-    0 14px 30px -20px light-dark(rgb(16 26 36 / 0.45), rgb(0 0 0 / 0.95));
-}
-
-.raise-2 {
-  box-shadow:
-    0 1px 2px light-dark(rgb(43 38 30 / 0.06), rgb(0 0 0 / 0.35)),
-    0 22px 42px -28px light-dark(rgb(43 38 30 / 0.55), rgb(0 0 0 / 0.9));
-}
-
-/* The eyebrow over a card's heading: small, spaced, quiet. */
-.eyebrow {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-
-/* Titles and figures: the sans, set tight and large. The character here
-   comes from the ground and the light, not from a second typeface. */
-.display {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
-
 /* An explicit choice, which is all these classes do. */
 :root.light {
   color-scheme: light;

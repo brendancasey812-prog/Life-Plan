@@ -18,7 +18,9 @@ import {
 import { mondayOf, weekShort } from "@/lib/calendarWeek";
 import { periodOf, todayKey } from "@/lib/goals";
 import { useGoHome } from "@/lib/goHome";
-import { tileStyle } from "@/lib/planet";
+import { rampColour, tileFill, tileStyle } from "@/lib/planet";
+import { AREA_COLOURS, areaColour } from "./Dial";
+import { periodKey, rateOf } from "@/lib/tracker";
 import { usePlan } from "@/lib/store";
 import { bubbleNoteKey, deleteNotes } from "@/lib/notes";
 import type { Bubble, TreeId } from "@/lib/types";
@@ -190,6 +192,9 @@ export function BubbleBoard({
     return { prev: order[at - 1] ?? null, next: order[at + 1] ?? null };
   }, [focus, tree]);
 
+  const habits = usePlan((s) => s.habits);
+  const trackerLog = usePlan((s) => s.tracker);
+
   const children = useMemo(
     () => (focus?.childIds ?? []).map((id) => tree.nodes[id]).filter(Boolean),
     [focus, tree],
@@ -215,6 +220,30 @@ export function BubbleBoard({
     setRenamingId(null);
     setDraft("");
   }
+
+  /**
+   * The line under a tile's name. A category says how its tracked things are
+   * going, which is the whole point of hanging them off a category; anything
+   * else says what is inside it, so a tile is never just a coloured slab.
+   */
+  const statOf = (node: Bubble): string => {
+    const mine = habits.filter((h) => !h.archivedAt && h.categoryId === node.id);
+    if (mine.length) {
+      let met = 0;
+      let of = 0;
+      for (const habit of mine) {
+        const span = habit.cadence === "daily" ? 28 : habit.cadence === "weekly" ? 8 : 6;
+        const here = rateOf(trackerLog, habit, periodKey(habit.cadence, today), span);
+        met += here.met;
+        of += here.of;
+      }
+      const kept = of ? ` · ${Math.round((met / of) * 100)}% kept` : "";
+      return `${mine.length} tracked${kept}`;
+    }
+    const kids = node.childIds.length;
+    if (kids) return `${kids} inside`;
+    return "";
+  };
 
   const deleting = pendingDelete ? tree.nodes[pendingDelete] : null;
   const atHiddenRoot = !showRoot && focus?.id === tree.rootId;
@@ -361,6 +390,14 @@ export function BubbleBoard({
                     <Tile
                       node={node}
                       index={i}
+                      tint={
+                        // The areas of the plan are five distinct colours;
+                        // a run of decades or months walks between them.
+                        treeId === "map" && focus.id === tree.rootId
+                          ? areaColour(i)
+                          : rampColour(AREA_COLOURS, i, children.length)
+                      }
+                      stat={statOf(node)}
                       subtitle={subtitleFor(node, birthDate)}
                       now={isNow(node, birthDate, today)}
                       hasNote={!!notes[bubbleNoteKey(treeId, node.id)]}
@@ -528,6 +565,8 @@ function Hero({ node, hint, onOpen }: { node: Bubble; hint: string; onOpen: () =
 function Tile({
   node,
   index,
+  tint,
+  stat,
   subtitle,
   now,
   hasNote,
@@ -549,6 +588,8 @@ function Tile({
 }: {
   node: Bubble;
   index: number;
+  tint: string;
+  stat: string;
   subtitle: string;
   now: boolean;
   hasNote: boolean;
@@ -575,7 +616,7 @@ function Tile({
 
   if (renaming) {
     return (
-      <div ref={ref} className={`tile ${card}`} style={tileStyle(node.hue)}>
+      <div ref={ref} className={`tile ${card}`} style={tileFill(tint)}>
         <InlineInput
           value={draft}
           onChange={onDraft}
@@ -604,8 +645,15 @@ function Tile({
           )}
         </span>
       </span>
-      <span className={`bubble-label block leading-snug font-medium break-words ${size.label}`}>
-        {node.label}
+      <span className="block">
+        <span className={`bubble-label block leading-snug font-medium break-words ${size.label}`}>
+          {node.label}
+        </span>
+        {/* A tile that says nothing about what is in it is just a coloured
+            slab; this is how it is going, or what is inside. */}
+        {stat && (
+          <span className={`bubble-label mt-0.5 block text-white/70 ${size.sub}`}>{stat}</span>
+        )}
       </span>
     </>
   );
@@ -615,8 +663,8 @@ function Tile({
       <button
         ref={ref}
         onClick={onOpen}
-        style={tileStyle(node.hue)}
-        className={`tile ${card} hover:-translate-y-0.5 hover:brightness-105`}
+        style={tileFill(tint)}
+        className={`tile ${card} hover:-translate-y-0.5 hover:brightness-110`}
       >
         {body}
       </button>
@@ -641,7 +689,7 @@ function Tile({
         const from = e.dataTransfer.getData("text/plain");
         if (from && from !== node.id) onDrop(from);
       }}
-      style={tileStyle(node.hue)}
+      style={tileFill(tint)}
       className={`tile ${card} cursor-grab active:cursor-grabbing ${dragging ? "opacity-50" : ""}`}
     >
       {body}

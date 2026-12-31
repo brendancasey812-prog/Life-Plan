@@ -78,3 +78,41 @@ export function tileStyle(hue: number): CSSProperties {
     ].join(", "),
   };
 }
+
+/** Mixes two `#rrggbb` colours, `t` of the way from the first to the second. */
+function mix(a: string, b: string, t: number): string {
+  const read = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r1, g1, b1] = read(a);
+  const [r2, g2, b2] = read(b);
+  const at = (x: number, y: number) => Math.round(x + (y - x) * t);
+  return `rgb(${at(r1, r2)} ${at(g1, g2)} ${at(b1, b2)})`;
+}
+
+/**
+ * A tile filled with a colour given to it rather than with a hue off a wheel.
+ * The five areas of the plan have five plainly different colours, and a
+ * timeline walks between them, so a board reads as a set rather than as one
+ * green-to-blue smear.
+ */
+export function tileFill(colour: string): CSSProperties {
+  return {
+    background: [
+      `linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 46%)`,
+      `linear-gradient(165deg, ${mix(colour, "#ffffff", 0.06)}, ${mix(colour, "#0a0c0f", 0.34)})`,
+    ].join(", "),
+    boxShadow: [
+      `inset 0 0 0 1px rgb(255 255 255 / 0.14)`,
+      `inset 0 1px 0 0 rgb(255 255 255 / 0.18)`,
+      `0 1px 2px rgb(0 0 0 / 0.1)`,
+      `0 20px 32px -26px rgb(0 0 0 / calc(0.55 + var(--dk) * 0.3))`,
+    ].join(", "),
+  };
+}
+
+/** Where a tile sits in a run of them, as a colour from the set. */
+export function rampColour(colours: string[], index: number, count: number): string {
+  if (count <= 1) return colours[0];
+  const at = (index / (count - 1)) * (colours.length - 1);
+  const i = Math.min(colours.length - 2, Math.floor(at));
+  return mix(colours[i], colours[i + 1], at - i);
+}
