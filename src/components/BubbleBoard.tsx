@@ -46,22 +46,22 @@ const SPANS: Record<1 | 2 | 3 | 4, string> = {
 /** How tall, how big the label, by how wide the tile is. */
 const SIZING: Record<1 | 2 | 3 | 4, { box: string; label: string; sub: string }> = {
   1: {
-    box: "min-h-[4.75rem] p-2.5 sm:min-h-[6rem] sm:p-3.5",
+    box: "min-h-[4.25rem] p-2.5 sm:min-h-[5rem] sm:p-3",
     label: "text-[13px] sm:text-sm",
     sub: "text-[10px]",
   },
   2: {
-    box: "min-h-[5.5rem] p-3 sm:min-h-[7rem] sm:p-4",
+    box: "min-h-[4.5rem] p-3 sm:min-h-[5.5rem] sm:p-3.5",
     label: "text-sm sm:text-base",
     sub: "text-[11px] sm:text-xs",
   },
   3: {
-    box: "min-h-[6rem] p-3.5 sm:min-h-[7.5rem] sm:p-4",
+    box: "min-h-[5rem] p-3.5 sm:min-h-[6rem] sm:p-4",
     label: "text-base sm:text-lg",
     sub: "text-xs",
   },
   4: {
-    box: "min-h-[6rem] p-3.5 sm:min-h-[8rem] sm:p-5",
+    box: "min-h-[5rem] p-3.5 sm:min-h-[6.5rem] sm:p-4.5",
     label: "text-base sm:text-xl",
     sub: "text-xs",
   },
@@ -180,6 +180,16 @@ export function BubbleBoard({
     return path;
   }, [focus, tree]);
 
+  // The tiles either side of the one that is open. Drilling in and backing out
+  // for every month was the only way across a level; this walks it directly.
+  const siblings = useMemo(() => {
+    const parent = focus?.parentId ? tree.nodes[focus.parentId] : null;
+    if (!parent) return { prev: null, next: null };
+    const order = parent.childIds.map((id) => tree.nodes[id]).filter(Boolean);
+    const at = order.findIndex((n) => n.id === focus?.id);
+    return { prev: order[at - 1] ?? null, next: order[at + 1] ?? null };
+  }, [focus, tree]);
+
   const children = useMemo(
     () => (focus?.childIds ?? []).map((id) => tree.nodes[id]).filter(Boolean),
     [focus, tree],
@@ -237,17 +247,46 @@ export function BubbleBoard({
             </button>
           )}
           <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm">
-            {(showRoot ? trail : trail.slice(1)).map((node, i) => (
+            {(showRoot ? trail : trail.slice(1)).map((node, i, all) => (
               <span key={node.id} className="flex items-center gap-1">
                 {i > 0 && <span className="text-faint">/</span>}
                 <button
                   onClick={() => setFocusId(node.id)}
                   className={`rounded px-1.5 py-0.5 transition hover:bg-surface2 ${
-                    node.id === focus?.id ? "font-medium text-fg" : "text-muted"
+                    node.id === focus?.id
+                      ? "display text-[1.15rem] text-fg"
+                      : "text-muted hover:text-fg"
                   }`}
                 >
                   {node.label}
                 </button>
+                {/* Sideways at the open level, without going up and back in. */}
+                {i === all.length - 1 && (siblings.prev || siblings.next) && (
+                  <span className="ml-1 flex items-center">
+                    <button
+                      onClick={() => siblings.prev && open(siblings.prev.id)}
+                      disabled={!siblings.prev}
+                      aria-label={
+                        siblings.prev ? `Go to ${siblings.prev.label}` : "Nothing before this"
+                      }
+                      title={siblings.prev?.label}
+                      className="rounded p-1 text-faint transition enabled:hover:bg-surface2 enabled:hover:text-fg disabled:opacity-30"
+                    >
+                      <ChevronLeft size={15} />
+                    </button>
+                    <button
+                      onClick={() => siblings.next && open(siblings.next.id)}
+                      disabled={!siblings.next}
+                      aria-label={
+                        siblings.next ? `Go to ${siblings.next.label}` : "Nothing after this"
+                      }
+                      title={siblings.next?.label}
+                      className="rounded p-1 text-faint transition enabled:hover:bg-surface2 enabled:hover:text-fg disabled:opacity-30"
+                    >
+                      <ChevronRight size={15} />
+                    </button>
+                  </span>
+                )}
               </span>
             ))}
           </nav>
@@ -551,26 +590,23 @@ function Tile({
   const body = (
     <>
       <span className="bubble-label flex items-start justify-between gap-1.5">
-        <span className="min-w-0">
-          <span className={`block leading-snug font-medium break-words ${size.label}`}>
-            {node.label}
-          </span>
-          {subtitle && (
-            <span className={`block text-white/70 tabular-nums ${size.sub}`}>{subtitle}</span>
+        <span className={`min-w-0 truncate text-white/65 tabular-nums ${size.sub}`}>
+          {subtitle}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          {hasNote && (
+            <span aria-label="Has notes" className="h-1.5 w-1.5 rounded-full bg-white/85" />
+          )}
+          {now && (
+            <span className="rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-accentink uppercase sm:text-[10px]">
+              Now
+            </span>
           )}
         </span>
-        {hasNote && (
-          <span
-            aria-label="Has notes"
-            className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-white/85"
-          />
-        )}
       </span>
-      {now && (
-        <span className="mt-1.5 w-fit rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-accentink uppercase sm:mt-2 sm:px-2 sm:text-[10px]">
-          Now
-        </span>
-      )}
+      <span className={`bubble-label block leading-snug font-medium break-words ${size.label}`}>
+        {node.label}
+      </span>
     </>
   );
 

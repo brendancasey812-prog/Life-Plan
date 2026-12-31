@@ -20,79 +20,99 @@
      one switch rather than being written out per theme. */
   --dk: 0;
 
-  --fg: light-dark(#23272e, #e3e6ea);
-  --muted: light-dark(#5d6570, #a3aab5);
-  --faint: light-dark(#8e959f, #737a85);
+  --fg: light-dark(#1f242b, #e9ecef);
+  --muted: light-dark(#5b6472, #a7aeb9);
+  --faint: light-dark(#8b93a0, #6e7681);
 
-  /* Semi-opaque, and blurred behind by `.pane`. */
-  --surface: light-dark(rgb(255 255 255 / 0.58), rgb(148 163 184 / 0.07));
-  --surface-2: light-dark(rgb(255 255 255 / 0.85), rgb(148 163 184 / 0.13));
-  --surface-3: light-dark(rgb(35 39 46 / 0.1), rgb(148 163 184 / 0.2));
-  --edge: light-dark(rgb(35 39 46 / 0.1), rgb(226 232 240 / 0.1));
-  --edge-2: light-dark(rgb(35 39 46 / 0.24), rgb(226 232 240 / 0.24));
+  /* An elevation ladder, not one surface repeated: the page sinks, panels
+     rise, and a card rises again off its panel. Opaque in light so a card
+     reads as paper laid on the desk rather than a pane of the same wash. */
+  --surface: light-dark(#fbfaf7, rgb(148 163 184 / 0.07));
+  --surface-2: light-dark(#f3f0ea, rgb(148 163 184 / 0.13));
+  --surface-3: light-dark(#e7e2d8, rgb(148 163 184 / 0.2));
+  --edge: light-dark(rgb(43 38 30 / 0.1), rgb(226 232 240 / 0.1));
+  --edge-2: light-dark(rgb(43 38 30 / 0.22), rgb(226 232 240 / 0.24));
 
-  --sheet: light-dark(rgb(250 250 248 / 0.94), rgb(20 23 29 / 0.94));
-  /* The same colour with nothing behind it, for a menu that must not have the
-     page reading through it. */
-  --sheet-solid: light-dark(rgb(250 250 248), rgb(20 23 29));
-  --scrim: light-dark(rgb(38 42 48 / 0.3), rgb(6 8 11 / 0.62));
+  --sheet: light-dark(rgb(252 251 248 / 0.95), rgb(20 23 29 / 0.94));
+  --sheet-solid: light-dark(rgb(252 251 248), rgb(20 23 29));
+  --scrim: light-dark(rgb(38 34 28 / 0.3), rgb(6 8 11 / 0.62));
 
-  /* Sage-teal, clay, moss — quiet enough to live under text all day. */
-  --accent: light-dark(#4f7d74, #7aa89d);
-  --accent-soft: light-dark(rgb(79 125 116 / 0.14), rgb(122 168 157 / 0.18));
-  --accent-ink: light-dark(#3c6259, #93bcb1);
+  /* A deeper, inkier teal: it has to hold its own against warm paper. */
+  --accent: light-dark(#2f6f63, #7fb3a6);
+  --accent-soft: light-dark(rgb(47 111 99 / 0.12), rgb(127 179 166 / 0.18));
+  --accent-ink: light-dark(#255b51, #9ac7bb);
 
   --danger: light-dark(#a8544b, #c9857c);
   --danger-soft: light-dark(rgb(168 84 75 / 0.14), rgb(201 133 124 / 0.18));
   --danger-ink: light-dark(#8c433c, #dba9a2);
-  --done: light-dark(#5c8058, #87ab81);
+  --done: light-dark(#4e7a52, #87ab81);
 
-  /* Week grid cells. */
-  /* A week marked done. Blue rather than the green a tick uses, so a finished
-     week reads apart from a goal ticked off inside one. */
-  --cell-done: light-dark(#8cb4d8, #6f9cc4);
-  --cell: light-dark(rgb(35 39 46 / 0.055), rgb(226 232 240 / 0.05));
-  --cell-past: light-dark(rgb(35 39 46 / 0.2), rgb(226 232 240 / 0.22));
-  --cell-hover: light-dark(rgb(35 39 46 / 0.36), rgb(226 232 240 / 0.4));
+  --cell-done: light-dark(#7fa9cf, #6f9cc4);
+  --cell: light-dark(rgb(43 38 30 / 0.07), rgb(226 232 240 / 0.05));
+  --cell-past: light-dark(rgb(43 38 30 / 0.22), rgb(226 232 240 / 0.22));
+  --cell-hover: light-dark(rgb(43 38 30 / 0.38), rgb(226 232 240 / 0.4));
 
   --note-mark: light-dark(rgb(214 186 108 / 0.45), rgb(214 186 108 / 0.28));
   --note-strong: light-dark(#12151a, #f4f6f8);
 
-  /* Bubbles. `on` is a normal bubble, `dim` the one held at the centre; both
-     stay dark enough for their white labels in either theme, and both are
-     muted well below a primary so a ring of them reads calm. */
-  --b-on-s: calc(34% + var(--dk) * 6%);
-  --b-on-s2: calc(30% + var(--dk) * 4%);
-  --b-on-l1: calc(52% + var(--dk) * 6%);
-  --b-on-l2: calc(45% - var(--dk) * 2%);
-  --b-on-a: calc(1 - var(--dk) * 0.1);
-  --b-dim-s: 22%;
-  --b-dim-s2: 18%;
-  --b-dim-l1: calc(50% - var(--dk) * 6%);
-  --b-dim-l2: calc(44% - var(--dk) * 10%);
+  /* Tiles: deeper and less washed out than the old band, so a board of them
+     has weight instead of looking like sun-bleached paint. */
+  --b-on-s: calc(30% + var(--dk) * 4%);
+  --b-on-s2: calc(36% + var(--dk) * 4%);
+  --b-on-l1: calc(40% + var(--dk) * 4%);
+  --b-on-l2: calc(29% - var(--dk) * 2%);
+  --b-on-a: 1;
+  --b-dim-s: 20%;
+  --b-dim-s2: 16%;
+  --b-dim-l1: calc(46% - var(--dk) * 6%);
+  --b-dim-l2: calc(38% - var(--dk) * 8%);
   --b-dim-a: calc(1 - var(--dk) * 0.14);
-  /* The border does the work the shading used to; how light it is comes from
-     each bubble's own fill, in `planetStyle`. */
   --b-ring-a: calc(0.7 + var(--dk) * 0.05);
   --b-shadow-a: calc(0.12 + var(--dk) * 0.16);
 
+  /* The desk the paper sits on: warm, lightly lit from the top-left. */
   --page-bg:
     radial-gradient(
-      1200px 700px at 6% -12%,
-      light-dark(rgb(79 125 116 / 0.11), rgb(79 125 116 / 0.16)),
-      transparent 62%
-    ),
-    radial-gradient(
-      980px 580px at 102% 2%,
-      light-dark(rgb(122 132 156 / 0.12), rgb(110 124 156 / 0.14)),
-      transparent 58%
-    ),
-    radial-gradient(
-      900px 900px at 84% 112%,
-      light-dark(rgb(168 140 108 / 0.1), rgb(120 104 84 / 0.12)),
+      1100px 620px at 4% -14%,
+      light-dark(rgb(255 252 244 / 0.9), rgb(79 125 116 / 0.16)),
       transparent 60%
     ),
-    light-dark(#eeece7, #101318);
+    radial-gradient(
+      900px 700px at 100% 108%,
+      light-dark(rgb(47 111 99 / 0.07), rgb(110 124 156 / 0.14)),
+      transparent 62%
+    ),
+    light-dark(#eae5db, #0f1216);
+}
+
+/* Raised: a card off the page. Two shadows — a tight one for the edge and a
+   wide soft one for the lift — so it reads as a sheet above the desk. */
+.raise {
+  box-shadow:
+    0 1px 1px light-dark(rgb(43 38 30 / 0.05), rgb(0 0 0 / 0.3)),
+    0 10px 22px -16px light-dark(rgb(43 38 30 / 0.5), rgb(0 0 0 / 0.8));
+}
+
+.raise-2 {
+  box-shadow:
+    0 1px 2px light-dark(rgb(43 38 30 / 0.06), rgb(0 0 0 / 0.35)),
+    0 22px 42px -28px light-dark(rgb(43 38 30 / 0.55), rgb(0 0 0 / 0.9));
+}
+
+/* The eyebrow over a card's heading: small, spaced, quiet. */
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Numbers and page titles in the display face. */
+.display {
+  font-family: var(--font-display), var(--font-geist-sans), serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 /* An explicit choice, which is all these classes do. */
@@ -122,6 +142,7 @@
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-display);
 
   --color-fg: var(--fg);
   --color-muted: var(--muted);

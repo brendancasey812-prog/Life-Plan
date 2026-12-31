@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronLeft,
@@ -14,6 +14,8 @@ import {
 import { useGoHome } from "@/lib/goHome";
 import { usePlan } from "@/lib/store";
 import type { Widget, WidgetKind } from "@/lib/types";
+import { WEEKS_PER_YEAR, currentCell, weeksLived } from "@/lib/weeks";
+import { MONTHS } from "@/lib/seed";
 import { WIDGETS, WidgetBody } from "./widgets";
 
 /**
@@ -27,6 +29,35 @@ const SPANS: Record<1 | 2 | 3 | 4, string> = {
   3: "sm:col-span-2 lg:col-span-3",
   4: "sm:col-span-2 lg:col-span-4",
 };
+
+/**
+ * The board in three bands, by how far out a card looks: what is in front of
+ * you, the year it sits in, and the whole plan behind it. A card's band comes
+ * from what it is, so the grouping needs nothing saved and Customise keeps
+ * working exactly as it did — order inside a band is still the user's.
+ */
+const BANDS: { key: string; label: string; note: string; kinds: WidgetKind[] }[] = [
+  {
+    key: "now",
+    label: "This week",
+    note: "What is in front of you",
+    kinds: ["weekGoals", "weeklyGoals", "reminders", "scratch", "date"],
+  },
+  {
+    key: "year",
+    label: "This year",
+    note: "The months either side of now",
+    kinds: ["monthGoals", "yearGoals", "lastMonthGoals", "lastYearGoals"],
+  },
+  {
+    key: "plan",
+    label: "The long run",
+    note: "Where it is all going",
+    kinds: ["lifeGoals", "bubbles", "lifeMap", "weeks", "recentNotes", "age"],
+  },
+];
+
+const bandOf = (kind: WidgetKind) => BANDS.find((b) => b.kinds.includes(kind))?.key ?? "plan";
 
 /** The entry tab: a board of cards you arrange yourself. */
 export function Dashboard() {
@@ -50,19 +81,67 @@ export function Dashboard() {
     scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   });
 
+  // While the board is being arranged it stays one flat list: moving a card
+  // between bands has to be possible, and a band heading in the way of a drag
+  // would make that guesswork.
+  const bands = useMemo(
+    () =>
+      BANDS.map((band) => ({
+        ...band,
+        items: widgets.filter((w) => bandOf(w.kind) === band.key),
+      })).filter((band) => band.items.length > 0),
+    [widgets],
+  );
+
+  const card = (w: Widget) => (
+    <li
+      key={w.id}
+      className={`${SPANS[w.span]} ${over === w.id ? "opacity-60" : ""}`}
+      draggable={editing}
+      onDragStart={(e) => {
+        dragged.current = w.id;
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      onDragEnd={() => {
+        dragged.current = null;
+        setOver(null);
+      }}
+      onDragOver={(e) => {
+        if (!editing || !dragged.current || dragged.current === w.id) return;
+        e.preventDefault();
+        setOver(w.id);
+      }}
+      onDragLeave={() => setOver((id) => (id === w.id ? null : id))}
+      onDrop={(e) => {
+        e.preventDefault();
+        if (dragged.current) moveWidget(dragged.current, w.id);
+        dragged.current = null;
+        setOver(null);
+      }}
+    >
+      <WidgetCard
+        widget={w}
+        editing={editing}
+        onRemove={() => removeWidget(w.id)}
+        onResize={(span) => resizeWidget(w.id, span)}
+        onNudge={(delta) => nudgeWidget(w.id, delta)}
+      />
+    </li>
+  );
+
   return (
     <div ref={scrollRef} className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
-        {/* While the board is being edited the header follows the scroll:
-            Done was at the top of a board that is several screens long. */}
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
+        <Today />
+
         <header
-          className={`mb-4 flex items-center gap-3 ${
+          className={`mt-7 mb-4 flex items-center gap-3 ${
             editing
-              ? "sticky top-0 z-20 -mx-4 border-b border-edge bg-sheetsolid px-4 py-2 sm:-mx-6 sm:px-6"
+              ? "sticky top-0 z-20 -mx-4 border-b border-edge bg-sheetsolid px-4 py-2 sm:-mx-8 sm:px-8"
               : ""
           }`}
         >
-          <h1 className="flex-1 text-2xl font-semibold tracking-tight">Overview</h1>
+          <span className="flex-1" />
           {editing && (
             <button
               onClick={resetWidgets}
@@ -76,10 +155,10 @@ export function Dashboard() {
               setEditing((v) => !v);
               setAdding(false);
             }}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm transition ${
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm transition ${
               editing
                 ? "border-transparent bg-accent text-white hover:brightness-110"
-                : "border-edge bg-surface pane text-muted hover:bg-surface2 hover:text-fg"
+                : "border-edge bg-surface text-muted hover:bg-surface2 hover:text-fg"
             }`}
           >
             {editing ? <Check size={15} /> : <LayoutGrid size={15} />}
@@ -88,12 +167,12 @@ export function Dashboard() {
         </header>
 
         {editing && (
-          <div className="mb-4 rounded-2xl border border-edge bg-surface pane p-3">
+          <div className="mb-4 rounded-2xl border border-edge bg-surface p-3">
             <button
               onClick={() => setAdding((v) => !v)}
               className="flex items-center gap-2 text-sm font-medium text-accentink"
             >
-              <Plus size={15} /> Add a widget
+              <Plus size={15} /> Add a card
             </button>
             {adding && (
               <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -120,58 +199,79 @@ export function Dashboard() {
               </ul>
             )}
             <p className="mt-3 text-xs text-faint">
-              The board is four columns wide and as long as you need. Drag a card to move it, or use
-              the arrows beside its name, and 1 – 4 to set how many columns it takes. The same
-              widget can appear more than once.
+              Drag a card to move it, or use the arrows beside its name, and 1 – 4 to set how many
+              columns it takes. A card sits under the heading it belongs to.
             </p>
           </div>
         )}
 
         {widgets.length === 0 ? (
           <p className="py-20 text-center text-sm text-faint">
-            No widgets. Hit <span className="text-muted">Customise</span> to add some.
+            No cards. Hit <span className="text-muted">Customise</span> to add some.
           </p>
-        ) : (
-          // Dense, so a row that comes to three of four does not sit with a
-          // slot empty: the next card narrow enough to fit slides up into it.
-          <ul className="grid grid-flow-row-dense gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {widgets.map((w) => (
-              <li
-                key={w.id}
-                className={`${SPANS[w.span]} ${over === w.id ? "opacity-60" : ""}`}
-                draggable={editing}
-                onDragStart={(e) => {
-                  dragged.current = w.id;
-                  e.dataTransfer.effectAllowed = "move";
-                }}
-                onDragEnd={() => {
-                  dragged.current = null;
-                  setOver(null);
-                }}
-                onDragOver={(e) => {
-                  if (!editing || !dragged.current || dragged.current === w.id) return;
-                  e.preventDefault();
-                  setOver(w.id);
-                }}
-                onDragLeave={() => setOver((id) => (id === w.id ? null : id))}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragged.current) moveWidget(dragged.current, w.id);
-                  dragged.current = null;
-                  setOver(null);
-                }}
-              >
-                <WidgetCard
-                  widget={w}
-                  editing={editing}
-                  onRemove={() => removeWidget(w.id)}
-                  onResize={(span) => resizeWidget(w.id, span)}
-                  onNudge={(delta) => nudgeWidget(w.id, delta)}
-                />
-              </li>
-            ))}
+        ) : editing ? (
+          <ul className="grid grid-flow-row-dense gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {widgets.map(card)}
           </ul>
+        ) : (
+          bands.map((band) => (
+            <section key={band.key} className="mb-9">
+              <div className="mb-3 flex items-baseline gap-3 border-b border-edge pb-1.5">
+                <h2 className="display text-[1.05rem] text-fg">{band.label}</h2>
+                <p className="text-xs text-faint">{band.note}</p>
+              </div>
+              <ul className="grid grid-flow-row-dense gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {band.items.map(card)}
+              </ul>
+            </section>
+          ))
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The strip across the top: the date, how far through the year of your life
+ * you are, and the count of weeks behind you. It was three cards competing
+ * with the goals for the first screen; as one line it says the same thing and
+ * leaves the room to what is actually being planned.
+ */
+function Today() {
+  const { birthDate, lifespan, name } = usePlan((s) => s.settings);
+  const { age, week } = currentCell(birthDate);
+  const lived = weeksLived(birthDate);
+  const total = (lifespan + 1) * WEEKS_PER_YEAR;
+  const through = Math.min(100, Math.round((week / WEEKS_PER_YEAR) * 100));
+  const now = new Date();
+
+  return (
+    <div>
+      <p className="eyebrow">
+        {now.toLocaleDateString(undefined, { weekday: "long" })} · {MONTHS[now.getMonth()]}{" "}
+        {now.getDate()}, {now.getFullYear()}
+      </p>
+      <h1 className="display mt-1 text-[2rem] leading-tight sm:text-[2.6rem]">
+        {name ? `${name}, ` : ""}
+        <span className="tabular-nums">{age}</span> and week{" "}
+        <span className="tabular-nums">{week + 1}</span>
+      </h1>
+      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
+        <span className="flex items-center gap-2.5">
+          <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface3 sm:w-40">
+            <span
+              className="block h-full rounded-full bg-accent"
+              style={{ width: `${through}%` }}
+            />
+          </span>
+          <span className="tabular-nums">
+            {through}% through your {age + 1}th year
+          </span>
+        </span>
+        <span className="text-faint">
+          <span className="tabular-nums text-muted">{lived.toLocaleString()}</span> weeks lived of{" "}
+          <span className="tabular-nums">{total.toLocaleString()}</span>
+        </span>
       </div>
     </div>
   );
@@ -193,7 +293,7 @@ function WidgetCard({
   const { label } = WIDGETS[widget.kind];
   return (
     <div
-      className={`relative h-full min-h-[11.5rem] rounded-2xl border border-edge bg-surface pane p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_28px_-20px_rgb(0_0_0/0.35)] transition sm:p-6 ${
+      className={`raise relative h-full min-h-[9.5rem] rounded-2xl border border-edge bg-surface p-4 transition hover:border-edge2 sm:p-5 ${
         editing ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >

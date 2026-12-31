@@ -62,13 +62,19 @@ export function tileStyle(hue: number): CSSProperties {
   const a = `var(--b-on-a)`;
   return {
     background: [
-      `radial-gradient(120% 90% at 12% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 58%)`,
-      `linear-gradient(150deg, hsl(${hue} var(--b-on-s) ${l(1)} / ${a}), hsl(${hue} var(--b-on-s2) ${l(2)} / ${a}))`,
+      // A light that falls from the top edge rather than a corner sheen, so a
+      // board of tiles reads as one surface lit once, not a dozen glass beads.
+      `linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 42%)`,
+      `linear-gradient(168deg, hsl(${hue} var(--b-on-s) ${l(1)} / ${a}), hsl(${hue} var(--b-on-s2) ${l(2)} / ${a}))`,
     ].join(", "),
     boxShadow: [
-      `inset 0 0 0 1px rgb(255 255 255 / 0.12)`,
-      `0 1px 2px rgb(0 0 0 / 0.06)`,
-      `0 14px 26px -18px rgb(0 0 0 / calc(0.5 + var(--dk) * 0.2))`,
+      // A hairline of the tile's own colour, lighter than the fill: it draws
+      // the edge without the white outline that made every tile look stickered
+      // onto the page.
+      `inset 0 0 0 1px hsl(${hue} 30% calc(${l(1)} + 14%) / 0.55)`,
+      `inset 0 1px 0 0 rgb(255 255 255 / 0.14)`,
+      `0 1px 2px rgb(0 0 0 / 0.07)`,
+      `0 18px 30px -24px hsl(${hue} 40% 14% / calc(0.6 + var(--dk) * 0.25))`,
     ].join(", "),
   };
 }
