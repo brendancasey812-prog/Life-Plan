@@ -20,77 +20,83 @@
      one switch rather than being written out per theme. */
   --dk: 0;
 
-  --fg: light-dark(#1f242b, #e9ecef);
-  --muted: light-dark(#5b6472, #a7aeb9);
-  --faint: light-dark(#8b93a0, #6e7681);
+  --fg: light-dark(#1b2430, #e6edf3);
+  --muted: light-dark(#51606f, #9fb0c0);
+  --faint: light-dark(#7e8d9c, #68798a);
 
-  /* An elevation ladder, not one surface repeated: the page sinks, panels
-     rise, and a card rises again off its panel. Opaque in light so a card
-     reads as paper laid on the desk rather than a pane of the same wash. */
-  --surface: light-dark(#fbfaf7, rgb(148 163 184 / 0.07));
-  --surface-2: light-dark(#f3f0ea, rgb(148 163 184 / 0.13));
-  --surface-3: light-dark(#e7e2d8, rgb(148 163 184 / 0.2));
-  --edge: light-dark(rgb(43 38 30 / 0.1), rgb(226 232 240 / 0.1));
-  --edge-2: light-dark(rgb(43 38 30 / 0.22), rgb(226 232 240 / 0.24));
+  /* Cool, glassy surfaces that sit over the wash and catch a light edge.
+     Nothing here is opaque: the colour behind a panel is meant to come
+     through it, which is what gives the stack its depth. */
+  --surface: light-dark(rgb(255 255 255 / 0.62), rgb(140 170 200 / 0.08));
+  --surface-2: light-dark(rgb(255 255 255 / 0.85), rgb(140 170 200 / 0.14));
+  --surface-3: light-dark(rgb(27 36 48 / 0.12), rgb(140 170 200 / 0.22));
+  --edge: light-dark(rgb(27 36 48 / 0.1), rgb(190 220 245 / 0.12));
+  --edge-2: light-dark(rgb(27 36 48 / 0.24), rgb(190 220 245 / 0.26));
 
-  --sheet: light-dark(rgb(252 251 248 / 0.95), rgb(20 23 29 / 0.94));
-  --sheet-solid: light-dark(rgb(252 251 248), rgb(20 23 29));
-  --scrim: light-dark(rgb(38 34 28 / 0.3), rgb(6 8 11 / 0.62));
+  --sheet: light-dark(rgb(247 250 252 / 0.95), rgb(12 18 25 / 0.95));
+  --sheet-solid: light-dark(rgb(247 250 252), rgb(12 18 25));
+  --scrim: light-dark(rgb(16 26 36 / 0.34), rgb(3 7 11 / 0.66));
 
-  /* A deeper, inkier teal: it has to hold its own against warm paper. */
-  --accent: light-dark(#2f6f63, #7fb3a6);
-  --accent-soft: light-dark(rgb(47 111 99 / 0.12), rgb(127 179 166 / 0.18));
-  --accent-ink: light-dark(#255b51, #9ac7bb);
+  /* Aqua: brighter than the sage, because it has to carry on a dark ground. */
+  --accent: light-dark(#157f73, #5fd3bb);
+  --accent-soft: light-dark(rgb(21 127 115 / 0.13), rgb(95 211 187 / 0.16));
+  --accent-ink: light-dark(#0f6a60, #86e3cf);
 
-  --danger: light-dark(#a8544b, #c9857c);
-  --danger-soft: light-dark(rgb(168 84 75 / 0.14), rgb(201 133 124 / 0.18));
-  --danger-ink: light-dark(#8c433c, #dba9a2);
-  --done: light-dark(#4e7a52, #87ab81);
+  --danger: light-dark(#b4544a, #e59a90);
+  --danger-soft: light-dark(rgb(180 84 74 / 0.14), rgb(229 154 144 / 0.18));
+  --danger-ink: light-dark(#94423a, #f0b8b0);
+  --done: light-dark(#2f8a6b, #64c79e);
 
-  --cell-done: light-dark(#7fa9cf, #6f9cc4);
-  --cell: light-dark(rgb(43 38 30 / 0.07), rgb(226 232 240 / 0.05));
-  --cell-past: light-dark(rgb(43 38 30 / 0.22), rgb(226 232 240 / 0.22));
-  --cell-hover: light-dark(rgb(43 38 30 / 0.38), rgb(226 232 240 / 0.4));
+  --cell-done: light-dark(#5aa6cf, #57a8d8);
+  --cell: light-dark(rgb(27 36 48 / 0.07), rgb(190 220 245 / 0.06));
+  --cell-past: light-dark(rgb(27 36 48 / 0.22), rgb(190 220 245 / 0.26));
+  --cell-hover: light-dark(rgb(27 36 48 / 0.38), rgb(190 220 245 / 0.46));
 
-  --note-mark: light-dark(rgb(214 186 108 / 0.45), rgb(214 186 108 / 0.28));
-  --note-strong: light-dark(#12151a, #f4f6f8);
+  --note-mark: light-dark(rgb(214 186 108 / 0.45), rgb(222 196 120 / 0.26));
+  --note-strong: light-dark(#0d1319, #f4f8fb);
 
-  /* Tiles: deeper and less washed out than the old band, so a board of them
-     has weight instead of looking like sun-bleached paint. */
-  --b-on-s: calc(30% + var(--dk) * 4%);
-  --b-on-s2: calc(36% + var(--dk) * 4%);
-  --b-on-l1: calc(40% + var(--dk) * 4%);
-  --b-on-l2: calc(29% - var(--dk) * 2%);
+  /* Tiles glow rather than sit flat: more saturation, more light at the top
+     edge, and a cast shadow in the tile's own hue. */
+  --b-on-s: calc(42% + var(--dk) * 8%);
+  --b-on-s2: calc(50% + var(--dk) * 10%);
+  --b-on-l1: calc(42% + var(--dk) * 4%);
+  --b-on-l2: calc(27% - var(--dk) * 1%);
   --b-on-a: 1;
-  --b-dim-s: 20%;
-  --b-dim-s2: 16%;
+  --b-dim-s: 24%;
+  --b-dim-s2: 20%;
   --b-dim-l1: calc(46% - var(--dk) * 6%);
   --b-dim-l2: calc(38% - var(--dk) * 8%);
-  --b-dim-a: calc(1 - var(--dk) * 0.14);
+  --b-dim-a: calc(1 - var(--dk) * 0.12);
   --b-ring-a: calc(0.7 + var(--dk) * 0.05);
-  --b-shadow-a: calc(0.12 + var(--dk) * 0.16);
+  --b-shadow-a: calc(0.14 + var(--dk) * 0.22);
 
-  /* The desk the paper sits on: warm, lightly lit from the top-left. */
+  /* Evening: a teal low on the left, an indigo high on the right, over ink. */
   --page-bg:
     radial-gradient(
-      1100px 620px at 4% -14%,
-      light-dark(rgb(255 252 244 / 0.9), rgb(79 125 116 / 0.16)),
+      1000px 700px at 0% 100%,
+      light-dark(rgb(21 127 115 / 0.16), rgb(16 122 110 / 0.3)),
       transparent 60%
     ),
     radial-gradient(
-      900px 700px at 100% 108%,
-      light-dark(rgb(47 111 99 / 0.07), rgb(110 124 156 / 0.14)),
+      1100px 760px at 100% -10%,
+      light-dark(rgb(74 96 158 / 0.14), rgb(66 86 158 / 0.3)),
       transparent 62%
     ),
-    light-dark(#eae5db, #0f1216);
+    radial-gradient(
+      700px 500px at 52% 46%,
+      light-dark(rgb(255 255 255 / 0.3), rgb(40 70 90 / 0.18)),
+      transparent 70%
+    ),
+    light-dark(#e8eef1, #090d12);
 }
 
 /* Raised: a card off the page. Two shadows — a tight one for the edge and a
    wide soft one for the lift — so it reads as a sheet above the desk. */
 .raise {
   box-shadow:
-    0 1px 1px light-dark(rgb(43 38 30 / 0.05), rgb(0 0 0 / 0.3)),
-    0 10px 22px -16px light-dark(rgb(43 38 30 / 0.5), rgb(0 0 0 / 0.8));
+    inset 0 1px 0 0 light-dark(rgb(255 255 255 / 0.7), rgb(190 220 245 / 0.1)),
+    0 1px 1px light-dark(rgb(16 26 36 / 0.06), rgb(0 0 0 / 0.4)),
+    0 14px 30px -20px light-dark(rgb(16 26 36 / 0.45), rgb(0 0 0 / 0.95));
 }
 
 .raise-2 {
@@ -108,11 +114,12 @@
   color: var(--faint);
 }
 
-/* Numbers and page titles in the display face. */
+/* Titles and figures: the sans, set tight and large. The character here
+   comes from the ground and the light, not from a second typeface. */
 .display {
-  font-family: var(--font-display), var(--font-geist-sans), serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 /* An explicit choice, which is all these classes do. */
@@ -136,8 +143,8 @@
 /* A panel that sits over the page wash rather than covering it. The blur is
    what lets the surfaces stay semi-opaque and still read as solid. */
 .pane {
-  backdrop-filter: blur(14px) saturate(1.05);
-  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
 }
 
 @theme inline {

@@ -293,7 +293,7 @@ function WidgetCard({
   const { label } = WIDGETS[widget.kind];
   return (
     <div
-      className={`raise relative h-full min-h-[9.5rem] rounded-2xl border border-edge bg-surface p-4 transition hover:border-edge2 sm:p-5 ${
+      className={`raise pane relative h-full min-h-[9.5rem] rounded-2xl border border-edge bg-surface p-4 transition hover:border-edge2 sm:p-5 ${
         editing ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
