@@ -65,11 +65,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // trailingSlash: true means routes arrive as "/weeks/".
   const current = pathname.replace(/\/+$/, "") || "/";
 
-  // The rail is a sheet on a phone; moving to another page closes it.
-  useEffect(() => {
-    setRailOpen(false);
-  }, [current]);
-
   useEffect(() => {
     if (!railOpen) return;
     const escape = (e: KeyboardEvent) => e.key === "Escape" && setRailOpen(false);
@@ -149,6 +144,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       onClick={() => {
                         // Already here: send the screen home instead.
                         if (active) goHome(href);
+                        // The rail is a sheet on a phone; going somewhere
+                        // closes it.
+                        setRailOpen(false);
                       }}
                       className={`flex min-w-0 flex-1 items-baseline justify-between gap-2 rounded-lg px-2 py-1.5 text-sm transition ${
                         active
