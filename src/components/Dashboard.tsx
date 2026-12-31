@@ -215,12 +215,13 @@ export function Dashboard() {
           </ul>
         ) : (
           bands.map((band) => (
-            <section key={band.key} className="mb-9">
-              <div className="mb-3 flex items-baseline gap-3 border-b border-edge pb-1.5">
-                <h2 className="display text-[1.05rem] text-fg">{band.label}</h2>
+            <section key={band.key} className="mb-11">
+              <div className="mb-4 flex items-baseline gap-3">
+                <h2 className="display text-[1.3rem] text-fg">{band.label}</h2>
+                <span className="h-px flex-1 bg-edge" />
                 <p className="text-xs text-faint">{band.note}</p>
               </div>
-              <ul className="grid grid-flow-row-dense gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <ul className="grid grid-flow-row-dense items-start gap-x-5 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
                 {band.items.map(card)}
               </ul>
             </section>
@@ -291,11 +292,14 @@ function WidgetCard({
   onNudge: (delta: -1 | 1) => void;
 }) {
   const { label } = WIDGETS[widget.kind];
+  // A card that takes half the board or more is given the room to show it,
+  // so the page has a few sizes of thing on it rather than one tile repeated.
+  const wide = widget.span >= 2;
   return (
     <div
-      className={`raise pane relative h-full min-h-[9.5rem] rounded-2xl border border-edge bg-surface p-4 transition hover:border-edge2 sm:p-5 ${
-        editing ? "cursor-grab active:cursor-grabbing" : ""
-      }`}
+      className={`raise pane relative rounded-[1.25rem] bg-surface transition hover:bg-surface2 ${
+        wide ? "p-5 sm:p-6" : "p-4 sm:p-5"
+      } ${editing ? "h-full cursor-grab active:cursor-grabbing" : ""}`}
     >
       {/* Pointer events are off in edit mode so a drag never fires a link. */}
       <div className={editing ? "pointer-events-none" : undefined}>

@@ -406,7 +406,7 @@ function LifeGoalsWidget() {
                   onClick={() => updateGoal(goal.id, { done: !goal.done })}
                   aria-pressed={goal.done}
                   aria-label={`${goal.done ? "Untick" : "Tick"} ${goal.title || "this goal"}`}
-                  className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition ${
+                  className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition ${
                     goal.done
                       ? "border-transparent bg-done text-white"
                       : "border-edge2 text-transparent hover:border-accent"
@@ -472,14 +472,14 @@ function RemindersWidget() {
                 <button
                   onClick={() => updateReminder(r.id, { done: true })}
                   aria-label={`Mark ${reminderTitle(r.title)} done`}
-                  className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border border-edge2 text-transparent transition hover:border-accent"
+                  className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-edge2 text-transparent transition hover:border-accent hover:text-accent/40"
                 >
                   <Check size={12} />
                 </button>
                 <Link href="/reminders" className="min-w-0 flex-1 truncate text-base text-muted">
                   {reminderTitle(r.title)}
+                  <span className={`ml-2 text-sm ${TONE[label.tone]}`}>{label.text}</span>
                 </Link>
-                <span className={`shrink-0 text-sm ${TONE[label.tone]}`}>{label.text}</span>
               </li>
             );
           })}

@@ -63,7 +63,7 @@ export function LifeGoals() {
                     onClick={() => updateGoal(goal.id, { done: !goal.done })}
                     aria-pressed={goal.done}
                     aria-label={`${goal.done ? "Not done" : "Done"}: ${goal.title || "Untitled goal"}`}
-                    className={`mt-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition ${
+                    className={`mt-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition ${
                       goal.done
                         ? "border-transparent bg-done text-white"
                         : "border-edge2 text-transparent hover:border-accent"

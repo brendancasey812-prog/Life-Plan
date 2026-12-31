@@ -112,10 +112,10 @@ export function OutlineList({
               disabled={busy}
               aria-pressed={!!item.done}
               aria-label={`${item.done ? "Untick" : "Tick"} ${item.text}`}
-              className={`mt-0.5 flex ${box} shrink-0 items-center justify-center rounded-[5px] border transition ${
+              className={`mt-0.5 flex ${box} shrink-0 items-center justify-center rounded-full border transition ${
                 item.done
                   ? "border-transparent bg-done text-white"
-                  : "border-edge2 text-transparent hover:border-accent"
+                  : "border-edge2 text-transparent hover:border-accent hover:text-accent/40"
               }`}
             >
               <Check size={size === "sm" ? 11 : 12} />
