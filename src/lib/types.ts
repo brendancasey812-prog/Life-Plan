@@ -148,6 +148,22 @@ export interface Reminder {
   createdAt: number;
 }
 
+/**
+ * Somewhere you went, or mean to go, in a given year. The country is the
+ * atlas's own numeric id, so the globe, the year list and the Life Plan all
+ * name the same place.
+ */
+export interface Trip {
+  id: string;
+  countryId: string;
+  /** What it was, or is going to be. Optional — a country and a year is enough. */
+  label: string;
+  year: number;
+  /** Been, as against still planned. */
+  done: boolean;
+  createdAt: number;
+}
+
 /** How often a tracked thing is meant to happen. */
 export type Cadence = "daily" | "weekly" | "monthly";
 
@@ -258,6 +274,8 @@ export interface PlanState {
   /** What is done on a repeating interval, and every tick made against it. */
   habits: Habit[];
   tracker: TrackerLog;
+  /** Where you have been and where you are going, by year. */
+  trips: Trip[];
 }
 
 /** A plan plus every note body, as written by Export and read by Import. */

@@ -34,6 +34,7 @@ import type {
   Tree,
   TreeId,
   Reminder,
+  Trip,
   WeekEntry,
   Widget,
   WidgetKind,
@@ -184,6 +185,9 @@ interface Actions {
   updatePart: (key: string, id: string, patch: Partial<BlueprintPart>) => void;
   deletePart: (key: string, id: string) => void;
   /** Records what a note page holds; null once the page is empty or gone. */
+  addTrip: (trip: Pick<Trip, "countryId" | "year" | "label" | "done">) => string;
+  updateTrip: (id: string, patch: Partial<Omit<Trip, "id" | "createdAt">>) => void;
+  deleteTrip: (id: string) => void;
   addHabit: (habit: Pick<Habit, "title" | "cadence" | "target" | "categoryId">) => string;
   updateHabit: (id: string, patch: Partial<Omit<Habit, "id" | "createdAt">>) => void;
   deleteHabit: (id: string) => void;
@@ -231,6 +235,7 @@ function emptyState(): PlanState {
     house: defaultHouse(),
     habits: defaultHabits(trees),
     tracker: {},
+    trips: [],
   };
 }
 
@@ -662,6 +667,22 @@ export const usePlan = create<PlanStore>()(
         }));
       },
 
+      addTrip: ({ countryId, year, label, done }) => {
+        const id = newId("t");
+        set((s) => ({
+          trips: [
+            ...s.trips,
+            { id, countryId, year, label: label.trim(), done, createdAt: Date.now() },
+          ],
+        }));
+        return id;
+      },
+
+      updateTrip: (id, patch) =>
+        set((s) => ({ trips: s.trips.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+
+      deleteTrip: (id) => set((s) => ({ trips: s.trips.filter((t) => t.id !== id) })),
+
       addHabit: ({ title, cadence, target, categoryId }) => {
         const id = newId("h");
         set((s) => ({
@@ -729,7 +750,7 @@ export const usePlan = create<PlanStore>()(
     }),
     {
       name: "life-plan-v1",
-      version: 20,
+      version: 21,
       partialize: (s): PlanState => ({
         settings: s.settings,
         focus: s.focus,
@@ -745,6 +766,7 @@ export const usePlan = create<PlanStore>()(
         house: s.house,
         habits: s.habits,
         tracker: s.tracker,
+        trips: s.trips,
       }),
       migrate: async (persisted, version) => {
         const state = persisted as PlanState;
@@ -754,6 +776,7 @@ export const usePlan = create<PlanStore>()(
         // rather than an empty screen to be furnished first.
         state.tracker ??= {};
         if (!state.habits) state.habits = defaultHabits(state.trees ?? seedTrees());
+        state.trips ??= [];
 
         // The entry tab became a widget board; a plan from before it gets the
         // default layout.
@@ -1051,6 +1074,7 @@ export function exportable(s: PlanState): PlanState {
     house: s.house,
     habits: s.habits,
     tracker: s.tracker,
+    trips: s.trips,
   };
 }
 
@@ -1074,6 +1098,7 @@ export function parsePlan(text: string): (PlanState & { noteBodies?: unknown }) 
       house: { ...defaultHouse(), ...data.house },
       habits: data.habits ?? defaultHabits(data.trees),
       tracker: data.tracker ?? {},
+      trips: data.trips ?? [],
       noteBodies: data.noteBodies,
     };
   } catch {

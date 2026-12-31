@@ -25,6 +25,7 @@ const MENUS = [
       { href: "/", label: "Overview" },
       { href: "/life", label: "Life Plan" },
       { href: "/map", label: "Life Categories" },
+      { href: "/trips", label: "Trips" },
       { href: "/weeks", label: "Weeks" },
     ],
   },
