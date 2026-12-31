@@ -352,11 +352,44 @@ textarea {
   flex-shrink: 0;
 }
 
+/* Round, like every other tick in the app. The native box cannot be made
+   round, so it is drawn here and the real input only keeps the behaviour. */
 .note-body ul[data-type="taskList"] input[type="checkbox"] {
-  accent-color: var(--accent);
-  width: 1em;
-  height: 1em;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.05em;
+  height: 1.05em;
+  border: 1px solid var(--edge-2);
+  border-radius: 50%;
   cursor: pointer;
+  display: grid;
+  place-content: center;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.note-body ul[data-type="taskList"] input[type="checkbox"]:hover {
+  border-color: var(--accent);
+}
+
+.note-body ul[data-type="taskList"] input[type="checkbox"]::before {
+  content: "";
+  width: 0.4em;
+  height: 0.22em;
+  border-left: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  transform: translateY(-0.06em) rotate(-45deg);
+}
+
+.note-body ul[data-type="taskList"] input[type="checkbox"]:checked {
+  background: var(--done);
+  border-color: transparent;
+}
+
+.note-body ul[data-type="taskList"] input[type="checkbox"]:checked::before {
+  border-left-color: #fff;
+  border-bottom-color: #fff;
 }
 
 .note-body ul[data-type="taskList"] li[data-checked="true"] > div {
