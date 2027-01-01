@@ -25,7 +25,8 @@ import { Ring, Run, areaColour } from "./Dial";
 /** How many periods back a rate is read over, by how often it comes round. */
 const WINDOW: Record<Cadence, number> = { daily: 28, weekly: 8, monthly: 6 };
 
-const DAY_INITIALS = ["M", "T", "W", "T", "F", "S", "S"];
+/** Sunday first, the way the weeks are shown. */
+const DAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /**
  * What is done on a repeating interval, and whether it actually was. One week
@@ -129,12 +130,7 @@ export function Tracker() {
               This week
             </button>
           )}
-          <span className="ml-auto text-xs text-faint">
-            {new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, {
-              month: "long",
-              year: "numeric",
-            })}
-          </span>
+          <span className="ml-auto text-xs text-faint">{periodLabel("monthly", month)}</span>
         </div>
 
         {categories.length > 0 && (

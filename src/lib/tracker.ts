@@ -1,5 +1,6 @@
-import { iso, mondayOf } from "./calendarWeek";
+import { iso, mondayOf, sundayOf } from "./calendarWeek";
 import { md, mdyLong } from "./dates";
+import { MONTHS } from "./seed";
 import type { Cadence, Habit, TrackerLog } from "./types";
 
 /**
@@ -34,10 +35,10 @@ export function stepPeriod(cadence: Cadence, key: string, delta: number): string
   return periodKey(cadence, d);
 }
 
-/** The seven dates of the week beginning on `monday`. */
+/** The seven dates of a week, Sunday first. */
 export function daysOf(monday: string): string[] {
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(`${monday}T00:00:00`);
+    const d = new Date(`${sundayOf(monday)}T00:00:00`);
     d.setDate(d.getDate() + i);
     return iso(d);
   });
@@ -57,15 +58,21 @@ export function metAt(log: TrackerLog, habit: Habit, key: string): boolean {
 export function periodLabel(cadence: Cadence, key: string): string {
   if (cadence === "monthly") {
     const [y, m] = key.split("-").map(Number);
-    return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    // A month is called by its name. Numbers are for dates — a day you have
+    // to pick out of a line of them — and "12/2026" is not easier to read
+    // than "December 2026", it is only shorter.
+    return `${MONTHS[m - 1]} ${y}`;
   }
   const d = new Date(`${key}T00:00:00`);
   if (cadence === "daily") {
     return `${d.toLocaleDateString(undefined, { weekday: "long" })} ${mdyLong(d)}`;
   }
-  const end = new Date(d);
+  // Weeks are shown Sunday to Saturday, the same as the weekly goals page,
+  // though they are still keyed by the Monday inside them.
+  const start = new Date(`${sundayOf(key)}T00:00:00`);
+  const end = new Date(start);
   end.setDate(end.getDate() + 6);
-  return `${md(d)} – ${mdyLong(end)}`;
+  return `${md(start)} – ${mdyLong(end)}`;
 }
 
 /** Whether a period began before tracking did, so it cannot be ticked. */
