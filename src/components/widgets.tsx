@@ -19,10 +19,13 @@ import {
   Sparkles,
   Target,
   Repeat,
+  Sun,
 } from "lucide-react";
 import { planetStyle } from "@/lib/planet";
 import { calendarWeekKey, mondayOf, weekDays, weekShort } from "@/lib/calendarWeek";
 import { GoalList } from "./GoalList";
+import { dayNoteKey } from "@/lib/notes";
+import { iso } from "@/lib/calendarWeek";
 import { goalNoteKey } from "@/lib/house";
 import { byDue, daysUntil, dueLabel, reminderTitle, type DueTone } from "@/lib/reminders";
 import { md } from "@/lib/dates";
@@ -55,6 +58,7 @@ export const WIDGETS: Record<WidgetKind, { label: string; hint: string; icon: ty
   lifeMap: { label: "Life Categories", hint: "What you build your life around", icon: Compass },
   recentNotes: { label: "Recent pages", hint: "What you wrote last", icon: NotebookPen },
   reminders: { label: "Reminders", hint: "What is due, soonest first", icon: BellRing },
+  dayGoals: { label: "Today", hint: "What today is for", icon: Sun },
   tracker: { label: "Tracker", hint: "What you keep up, and whether you did", icon: Repeat },
 };
 
@@ -90,6 +94,8 @@ export function WidgetBody({ kind, id }: { kind: WidgetKind; id: string }) {
       return <RecentNotesWidget />;
     case "reminders":
       return <RemindersWidget />;
+    case "dayGoals":
+      return <DayGoalsWidget />;
     case "tracker":
       return <TrackerWidget />;
   }
@@ -458,6 +464,42 @@ function LifeGoalsWidget() {
 }
 
 /** What is due, soonest first, with anything overdue called out. */
+/** Today's page, on the board: what the day is for, and what is left of it. */
+function DayGoalsWidget() {
+  const hydrated = useHydrated();
+  const today = hydrated ? iso(new Date()) : "";
+  const key = dayNoteKey(today);
+  const meta = usePlan((s) => s.notes[key]);
+
+  return (
+    <div className="flex h-full flex-col">
+      <Link href="/day" className="block">
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block text-xs font-medium tracking-[0.14em] text-accentink uppercase">
+              Today
+            </span>
+            <span className="block text-2xl font-semibold tracking-tight">
+              {hydrated ? new Date().toLocaleDateString(undefined, { weekday: "long" }) : "\u00a0"}
+            </span>
+          </span>
+          <ArrowUpRight size={17} className="mt-1.5 shrink-0 text-faint" />
+        </span>
+      </Link>
+      <div className="mt-3 flex-1">
+        {hydrated && (
+          <GoalList
+            noteKey={key}
+            meta={meta}
+            dense
+            empty="Nothing down for today — open it and say what it is for."
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * This week's tracker, as a card: today's box for anything daily, and the
  * count so far for anything weekly or monthly. Ticking here writes the same

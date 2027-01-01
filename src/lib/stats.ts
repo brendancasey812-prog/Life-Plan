@@ -65,6 +65,11 @@ export function periodsIn(cadence: Cadence, from: Date, to: Date): string[] {
   return keys.filter((key) => !beforeStart(cadence, key));
 }
 
+/** Every date inside a range — the day pages it covers. */
+export function daysIn(from: Date, to: Date): string[] {
+  return periodsIn("daily", from, to);
+}
+
 /** Mondays inside a range — the weekly goal pages it covers. */
 export function weeksIn(from: Date, to: Date): string[] {
   return periodsIn("weekly", from, to);

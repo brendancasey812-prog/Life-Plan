@@ -111,6 +111,7 @@ function defaultHabits(trees: Record<TreeId, Tree>): Habit[] {
 export function defaultWidgets(): Widget[] {
   const kinds: [WidgetKind, 1 | 2 | 3 | 4][] = [
     ["age", 4],
+    ["dayGoals", 2],
     ["tracker", 2],
     ["yearGoals", 4],
     ["lastYearGoals", 4],
@@ -766,7 +767,7 @@ export const usePlan = create<PlanStore>()(
     }),
     {
       name: "life-plan-v1",
-      version: 22,
+      version: 23,
       partialize: (s): PlanState => ({
         settings: s.settings,
         focus: s.focus,
@@ -806,6 +807,12 @@ export const usePlan = create<PlanStore>()(
         // goes at the front, with the rest of what the week is made of.
         if (!state.widgets.some((w) => w.kind === "tracker")) {
           state.widgets = [{ id: newId("w"), kind: "tracker", span: 2 }, ...state.widgets];
+        }
+
+        // And the day's own card, for the same reason: a layer nobody can
+        // see from the board is a layer nobody uses.
+        if (!state.widgets.some((w) => w.kind === "dayGoals")) {
+          state.widgets = [{ id: newId("w"), kind: "dayGoals", span: 2 }, ...state.widgets];
         }
 
         // A board arranged before reminders existed would never show them, so

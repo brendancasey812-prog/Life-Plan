@@ -8,6 +8,8 @@ import type { NoteBody, NoteMeta, TreeId } from "./types";
 export const bubbleNoteKey = (tree: TreeId, id: string) => `bubble:${tree}:${id}`;
 export const weekNoteKey = (age: number, week: number) => `week:${age}:${week}`;
 export const pageNoteKey = (id: string) => `page:${id}`;
+/** A day's own page, keyed by its date. */
+export const dayNoteKey = (iso: string) => `day:${iso}`;
 
 /**
  * The standing weekly goals. The only page attached to nothing: one list of

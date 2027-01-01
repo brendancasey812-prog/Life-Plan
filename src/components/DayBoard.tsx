@@ -1,0 +1,142 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, ImageIcon, ListTree, PenLine, RotateCcw } from "lucide-react";
+import { iso } from "@/lib/calendarWeek";
+import { mdyLong } from "@/lib/dates";
+import { useGoHome } from "@/lib/goHome";
+import { useHydrated } from "@/lib/hydrated";
+import { dayNoteKey } from "@/lib/notes";
+import { usePlan } from "@/lib/store";
+import { GoalList } from "./GoalList";
+import { NoteEditor } from "./NoteEditor";
+import { NoteGallery } from "./NoteGallery";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * A day of its own. The week says what the week is for and the month what the
+ * month is for; this is the layer underneath — what today is for, ticked off
+ * as it happens. A page per date, laid out under the same life categories as
+ * every other goal page, so what is done today counts towards the same five
+ * areas as everything else.
+ */
+export function DayBoard() {
+  const hydrated = useHydrated();
+  const map = usePlan((s) => s.trees.map);
+  const notes = usePlan((s) => s.notes);
+
+  const today = hydrated ? iso(new Date()) : "";
+  const [day, setDay] = useState("");
+  const on = day || today;
+  const key = dayNoteKey(on);
+  const [writing, setWriting] = useState(false);
+  const [layout, setLayout] = useState(0);
+
+  useGoHome("/day", () => {
+    setDay("");
+    setWriting(false);
+  });
+
+  const headings = useMemo(() => {
+    const areas = (map.nodes[map.rootId]?.childIds ?? [])
+      .map((id) => map.nodes[id]?.label)
+      .filter((label): label is string => !!label);
+    return [...areas, "Miscellaneous"];
+  }, [map]);
+
+  const step = (delta: number) =>
+    setDay(iso(new Date(new Date(`${on}T00:00:00`).getTime() + delta * DAY)));
+
+  if (!hydrated) return null;
+
+  const named = new Date(`${on}T00:00:00`);
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8">
+        <p className="eyebrow">
+          {named.toLocaleDateString(undefined, { weekday: "long" })}
+          {on === today ? " · today" : ""}
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="display text-[1.9rem] leading-none sm:text-[2.6rem] tabular-nums">
+            {mdyLong(named)}
+          </h1>
+          <span className="flex items-center gap-1">
+            <button
+              onClick={() => step(-1)}
+              aria-label="The day before"
+              className="rounded-full border border-edge p-1.5 text-muted transition hover:bg-surface2 hover:text-fg"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              onClick={() => step(1)}
+              aria-label="The day after"
+              className="rounded-full border border-edge p-1.5 text-muted transition hover:bg-surface2 hover:text-fg"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </span>
+          {on !== today && (
+            <button
+              onClick={() => setDay("")}
+              className="flex items-center gap-1.5 rounded-full border border-edge px-3 py-1 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
+            >
+              <RotateCcw size={12} /> Today
+            </button>
+          )}
+          <button
+            onClick={() => setWriting((v) => !v)}
+            className={`ml-auto flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+              writing
+                ? "border-transparent bg-accent text-white"
+                : "border-edge text-muted hover:bg-surface2 hover:text-fg"
+            }`}
+          >
+            <PenLine size={13} /> {writing ? "Done writing" : "Write"}
+          </button>
+        </div>
+
+        <div className="mt-7">
+          <GoalList
+            noteKey={key}
+            meta={notes[key]}
+            empty="Nothing down for this day yet — press Write and say what it is for."
+          />
+        </div>
+
+        {writing && (
+          <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+            <section className="flex min-h-[24rem] flex-col overflow-hidden rounded-2xl border border-edge bg-surface">
+              <div className="flex justify-end border-b border-edge px-3 py-2">
+                <button
+                  onClick={() => setLayout((n) => n + 1)}
+                  title="Add a heading for each life category, and one for the rest"
+                  className="flex items-center gap-1.5 rounded-full border border-edge px-3 py-1.5 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
+                >
+                  <ListTree size={13} className="text-accentink" />
+                  By category
+                </button>
+              </div>
+              <NoteEditor
+                noteKey={key}
+                placeholder="What is today for?"
+                sections={{ names: headings, token: layout, auto: true }}
+              />
+            </section>
+
+            <section className="rounded-2xl border border-edge bg-surface p-4 sm:p-5">
+              <h2 className="eyebrow flex items-center gap-2">
+                <ImageIcon size={14} className="text-accentink" /> Pictures
+              </h2>
+              <p className="mt-1 mb-4 text-xs text-faint">Anything today was about.</p>
+              <NoteGallery noteKey={key} />
+            </section>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -4,10 +4,10 @@ import { useMemo } from "react";
 import { calendarWeekKey, weekDays } from "./calendarWeek";
 import { findTimeline } from "./goals";
 import { useHydrated } from "./hydrated";
-import { bubbleNoteKey } from "./notes";
+import { bubbleNoteKey, dayNoteKey } from "./notes";
 import { add, empty, pageTally, type Tally } from "./rollup";
 import { usePlan } from "./store";
-import { boundsOf, habitOver, monthsIn, weeksIn, type Range } from "./stats";
+import { boundsOf, daysIn, habitOver, monthsIn, weeksIn, type Range } from "./stats";
 import { calendarYear } from "./weeks";
 
 export interface Area extends Tally {
@@ -48,6 +48,10 @@ export function useAreas(range: Range = "week"): Area[] {
     // Everything written for the stretch being read: each weekly page it
     // covers, each monthly one, and the year's when a whole year is in view.
     const written = [
+      // Each day in the stretch, then each week, month and the year.
+      ...daysIn(from, to).map((date) =>
+        pageTally(notes[dayNoteKey(date)], { noteKey: "", goalDays }),
+      ),
       ...weeksIn(from, to).map((monday) => {
         const key = calendarWeekKey(monday);
         return pageTally(notes[key], { noteKey: key, days: weekDays(monday), goalDays });

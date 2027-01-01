@@ -78,6 +78,7 @@ export type WidgetKind =
   | "lastYearGoals"
   | "lastMonthGoals"
   | "weekGoals"
+  | "dayGoals"
   | "scratch"
   | "weeklyGoals"
   | "lifeGoals"

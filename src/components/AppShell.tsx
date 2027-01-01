@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Menu, Pencil, Plus, Settings, X } from "lucide-react";
 import { MONTHS } from "@/lib/seed";
 import { mondayOf, weekShort } from "@/lib/calendarWeek";
+import { md } from "@/lib/dates";
 import { todayKey } from "@/lib/goals";
 import { goHome } from "@/lib/goHome";
 import { useHydrated } from "@/lib/hydrated";
@@ -33,6 +34,7 @@ const MENUS = [
     label: "Goals",
     items: [
       { href: "/tracker", label: "Tracker" },
+      { href: "/day", label: "Daily" },
       { href: "/week", label: "Weekly" },
       { href: "/month", label: "Monthly" },
       { href: "/year", label: "Yearly" },
@@ -114,6 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       "/year": `${year.year}`,
       "/month": `${MONTHS[month.month ?? 0]?.slice(0, 3)}`,
       "/week": weekShort(focus.week ?? mondayOf()),
+      "/day": md(new Date()),
     };
   }, [hydrated, focus]);
 
