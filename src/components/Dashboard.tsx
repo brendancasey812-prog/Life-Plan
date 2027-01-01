@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -280,15 +282,23 @@ function Today() {
           <RangeTabs value={range} onChange={(id) => setRange(id as Range)} options={RANGES} />
           <div className="flex flex-wrap items-start gap-5">
             {rings.map((r, i) => (
-              <Ring
+              // Straight to that area's own readout, rather than leaving the
+              // ring as something you can only look at.
+              <Link
                 key={r.id}
-                value={r.done}
-                of={Math.max(1, r.total)}
-                size={58}
-                colour={areaColour(i)}
-                label={r.label}
-                centre={`${Math.round((r.done / r.total) * 100)}%`}
-              />
+                href={`/tracker#${encodeURIComponent(r.id)}`}
+                className="rounded-xl px-1 py-0.5 transition hover:bg-surface"
+                title={`${r.label}: ${r.done} of ${r.total}`}
+              >
+                <Ring
+                  value={r.done}
+                  of={Math.max(1, r.total)}
+                  size={58}
+                  colour={areaColour(i)}
+                  label={r.label}
+                  centre={`${Math.round((r.done / r.total) * 100)}%`}
+                />
+              </Link>
             ))}
             {rings.length === 0 && (
               <p className="max-w-[14rem] text-right text-xs text-faint">

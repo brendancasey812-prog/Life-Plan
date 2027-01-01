@@ -3,12 +3,13 @@ import { TRACKER_FROM, beforeStart, metAt, periodKey } from "./tracker";
 import type { Cadence, Habit, TrackerLog } from "./types";
 
 /** The stretch a reading covers. */
-export type Range = "week" | "month" | "year";
+export type Range = "week" | "month" | "year" | "all";
 
 export const RANGES: { id: Range; label: string }[] = [
   { id: "week", label: "This week" },
   { id: "month", label: "This month" },
   { id: "year", label: "This year" },
+  { id: "all", label: "All time" },
 ];
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,7 +30,10 @@ export function boundsOf(range: Range, now = new Date()): { from: Date; to: Date
       ? new Date(`${sundayOf(mondayOf(today))}T00:00:00`)
       : range === "month"
         ? new Date(today.getFullYear(), today.getMonth(), 1)
-        : new Date(today.getFullYear(), 0, 1);
+        : range === "year"
+          ? new Date(today.getFullYear(), 0, 1)
+          : // All of it, which begins where tracking does.
+            new Date(`${TRACKER_FROM}T00:00:00`);
   return { from, to: today };
 }
 

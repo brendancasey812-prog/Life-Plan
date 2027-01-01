@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Flame, Plus, Trash2, X } from "lucide-react";
 import { iso, mondayOf } from "@/lib/calendarWeek";
 import { useGoHome } from "@/lib/goHome";
@@ -44,6 +44,8 @@ export function Tracker() {
   const [week, setWeek] = useState(firstWeek);
   const [adding, setAdding] = useState(false);
   const [range, setRange] = useState<Range>("week");
+  /** Null for every area; otherwise the one being looked at on its own. */
+  const [area, setArea] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   // The week the plan opens on is only knowable in the browser: this is a
@@ -55,7 +57,20 @@ export function Tracker() {
     if (thisWeek > firstWeek) setWeek(thisWeek);
   }
 
+  // `/tracker#<area id>` opens on one area, which is how the Overview's
+  // rings lead here.
+  useEffect(() => {
+    const follow = () => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      setArea(id || null);
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+
   useGoHome("/tracker", () => {
+    setArea(null);
     setWeek(thisWeek > firstWeek ? thisWeek : firstWeek);
     setAdding(false);
     setPendingDelete(null);
@@ -135,18 +150,36 @@ export function Tracker() {
             <RangeTabs value={range} onChange={(id) => setRange(id as Range)} options={RANGES} />
             {categories.map((group) => {
               const rate = groupRate(group.items, log, range);
+              const on = area === group.id;
               return (
-                <Ring
+                <button
                   key={group.label}
-                  value={rate.done}
-                  of={Math.max(1, rate.total)}
-                  size={64}
-                  colour={group.colour}
-                  label={group.label}
-                  centre={rate.total ? `${Math.round((rate.done / rate.total) * 100)}%` : "–"}
-                />
+                  onClick={() => setArea(on ? null : (group.id ?? null))}
+                  aria-pressed={on}
+                  aria-label={`${on ? "Show every area" : `Show only ${group.label}`}`}
+                  className={`rounded-xl px-1.5 py-1 transition ${
+                    on ? "bg-surface2" : "opacity-100 hover:bg-surface"
+                  } ${area && !on ? "opacity-40" : ""}`}
+                >
+                  <Ring
+                    value={rate.done}
+                    of={Math.max(1, rate.total)}
+                    size={64}
+                    colour={group.colour}
+                    label={group.label}
+                    centre={rate.total ? `${Math.round((rate.done / rate.total) * 100)}%` : "–"}
+                  />
+                </button>
               );
             })}
+            {area && (
+              <button
+                onClick={() => setArea(null)}
+                className="rounded-full border border-edge px-3 py-1 text-xs text-muted transition hover:bg-surface2 hover:text-fg"
+              >
+                Every area
+              </button>
+            )}
           </div>
         )}
 
@@ -159,38 +192,40 @@ export function Tracker() {
             Nothing tracked yet. Add the first thing below.
           </p>
         ) : (
-          categories.map((group) => (
-            <section key={group.label} className="mt-8">
-              <div className="mb-3 flex items-baseline gap-2.5">
-                <span
-                  aria-hidden
-                  className="h-2.5 w-2.5 shrink-0 translate-y-px rounded-full"
-                  style={{ background: group.colour }}
-                />
-                <h2 className="display text-[1.15rem]">{group.label}</h2>
-                <span className="h-px flex-1 bg-edge" />
-              </div>
-
-              <ul className="space-y-1">
-                {group.items.map((habit) => (
-                  <HabitRow
-                    key={habit.id}
-                    habit={habit}
-                    log={log}
-                    week={week}
-                    days={days}
-                    month={month}
-                    today={today}
-                    colour={group.colour}
-                    range={range}
-                    onTick={(key, count) => setTick(habit.id, key, count)}
-                    onRename={(title) => updateHabit(habit.id, { title })}
-                    onDelete={() => setPendingDelete(habit.id)}
+          categories
+            .filter((group) => !area || group.id === area)
+            .map((group) => (
+              <section key={group.label} className="mt-8">
+                <div className="mb-3 flex items-baseline gap-2.5">
+                  <span
+                    aria-hidden
+                    className="h-2.5 w-2.5 shrink-0 translate-y-px rounded-full"
+                    style={{ background: group.colour }}
                   />
-                ))}
-              </ul>
-            </section>
-          ))
+                  <h2 className="display text-[1.15rem]">{group.label}</h2>
+                  <span className="h-px flex-1 bg-edge" />
+                </div>
+
+                <ul className="space-y-1">
+                  {group.items.map((habit) => (
+                    <HabitRow
+                      key={habit.id}
+                      habit={habit}
+                      log={log}
+                      week={week}
+                      days={days}
+                      month={month}
+                      today={today}
+                      colour={group.colour}
+                      range={range}
+                      onTick={(key, count) => setTick(habit.id, key, count)}
+                      onRename={(title) => updateHabit(habit.id, { title })}
+                      onDelete={() => setPendingDelete(habit.id)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))
         )}
 
         <div className="mt-9">
