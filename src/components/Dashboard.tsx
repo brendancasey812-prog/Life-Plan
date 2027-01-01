@@ -17,9 +17,9 @@ import type { Widget, WidgetKind } from "@/lib/types";
 import { WEEKS_PER_YEAR, currentCell, weeksLived } from "@/lib/weeks";
 import { mdyLong } from "@/lib/dates";
 import { WIDGETS, WidgetBody } from "./widgets";
-import { Ring, areaColour } from "./Dial";
-import { periodKey, rateOf } from "@/lib/tracker";
-import { useHydrated } from "@/lib/hydrated";
+import { Ring, RangeTabs, areaColour } from "./Dial";
+import { useAreas } from "@/lib/useAreas";
+import { RANGES, type Range } from "@/lib/stats";
 
 /**
  * How wide a card sits on the board. Four columns on a wide screen, two on a
@@ -243,10 +243,6 @@ export function Dashboard() {
  */
 function Today() {
   const { birthDate, lifespan, name } = usePlan((s) => s.settings);
-  const habits = usePlan((s) => s.habits);
-  const log = usePlan((s) => s.tracker);
-  const tree = usePlan((s) => s.trees.map);
-  const hydrated = useHydrated();
 
   const { age, week } = currentCell(birthDate);
   const lived = weeksLived(birthDate);
@@ -254,29 +250,11 @@ function Today() {
   const through = Math.min(100, Math.round((week / WEEKS_PER_YEAR) * 100));
   const now = new Date();
 
-  // One ring per area of the plan, filled by how the tracked things under it
-  // are actually going. The week as five shapes, read in a glance.
-  const rings = useMemo(() => {
-    if (!hydrated) return [];
-    const root = tree.nodes[tree.rootId];
-    const today = new Date();
-    return (root?.childIds ?? [])
-      .map((id) => tree.nodes[id])
-      .filter(Boolean)
-      .map((area, i) => {
-        const mine = habits.filter((h) => !h.archivedAt && h.categoryId === area.id);
-        let met = 0;
-        let of = 0;
-        for (const habit of mine) {
-          const span = habit.cadence === "daily" ? 28 : habit.cadence === "weekly" ? 8 : 6;
-          const here = rateOf(log, habit, periodKey(habit.cadence, today), span);
-          met += here.met;
-          of += here.of;
-        }
-        return { id: area.id, label: area.label, colour: areaColour(i), met, of };
-      })
-      .filter((r) => r.of > 0);
-  }, [hydrated, tree, habits, log]);
+  // One reading of how each area is going, shared with the Life Categories
+  // board so the two cannot disagree about the same category.
+  const [range, setRange] = useState<Range>("week");
+  const areas = useAreas(range);
+  const rings = areas.filter((a) => a.total > 0);
 
   return (
     <header className="pb-7">
@@ -298,21 +276,28 @@ function Today() {
           </p>
         </div>
 
-        {rings.length > 0 && (
+        <div className="flex flex-col items-end gap-3">
+          <RangeTabs value={range} onChange={(id) => setRange(id as Range)} options={RANGES} />
           <div className="flex flex-wrap items-start gap-5">
-            {rings.map((r) => (
+            {rings.map((r, i) => (
               <Ring
                 key={r.id}
-                value={r.met}
-                of={Math.max(1, r.of)}
+                value={r.done}
+                of={Math.max(1, r.total)}
                 size={58}
-                colour={r.colour}
+                colour={areaColour(i)}
                 label={r.label}
-                centre={`${Math.round((r.met / r.of) * 100)}%`}
+                centre={`${Math.round((r.done / r.total) * 100)}%`}
               />
             ))}
+            {rings.length === 0 && (
+              <p className="max-w-[14rem] text-right text-xs text-faint">
+                Nothing due in this stretch yet. Track something, or write a goal under one of your
+                categories.
+              </p>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </header>
   );

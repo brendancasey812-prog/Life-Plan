@@ -21,7 +21,8 @@ import {
   Repeat,
 } from "lucide-react";
 import { planetStyle } from "@/lib/planet";
-import { calendarWeekKey, mondayOf, weekShort } from "@/lib/calendarWeek";
+import { calendarWeekKey, mondayOf, weekDays, weekShort } from "@/lib/calendarWeek";
+import { GoalList } from "./GoalList";
 import { goalNoteKey } from "@/lib/house";
 import { byDue, daysUntil, dueLabel, reminderTitle, type DueTone } from "@/lib/reminders";
 import { md } from "@/lib/dates";
@@ -328,8 +329,16 @@ function WeekGoalsWidget() {
           <ArrowUpRight size={17} className="mt-1.5 shrink-0 text-faint" />
         </span>
       </Link>
+      {/* The same seven dots the weekly page shows, so a goal has one state
+          wherever it is looked at rather than a box here and a week there. */}
       <div className="mt-3 flex-1">
-        <OutlineList meta={meta} noteKey={key} empty="Nothing written yet — open it to start." />
+        <GoalList
+          noteKey={key}
+          meta={meta}
+          days={weekDays(monday)}
+          dense
+          empty="Nothing written yet — open it to start."
+        />
       </div>
       {!!meta?.images && (
         <span className="mt-2.5 flex items-center gap-1.5 text-sm text-faint">

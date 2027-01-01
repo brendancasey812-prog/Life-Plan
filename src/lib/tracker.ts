@@ -82,35 +82,6 @@ export function beforeStart(cadence: Cadence, key: string): boolean {
 }
 
 /**
- * The keys of the `count` periods ending at `key`, oldest first, stopping
- * where tracking began — a rate over periods that never existed would read
- * as failure rather than as nothing to say.
- */
-export function windowOf(cadence: Cadence, key: string, count: number): string[] {
-  const keys: string[] = [];
-  for (let i = count - 1; i >= 0; i--) {
-    const k = stepPeriod(cadence, key, -i);
-    if (!beforeStart(cadence, k)) keys.push(k);
-  }
-  return keys;
-}
-
-/**
- * How many of the last `count` periods met the target, and how many of them
- * there were to meet. The period in progress is included: a week half gone
- * with the target already met is a week met.
- */
-export function rateOf(
-  log: TrackerLog,
-  habit: Habit,
-  key: string,
-  count: number,
-): { met: number; of: number } {
-  const keys = windowOf(habit.cadence, key, count);
-  return { met: keys.filter((k) => metAt(log, habit, k)).length, of: keys.length };
-}
-
-/**
  * Periods met in an unbroken run ending at `key`. The period in progress does
  * not break a streak while it is still running — only a finished one that was
  * missed does — so a run does not appear to end every morning.
@@ -123,29 +94,4 @@ export function streakOf(log: TrackerLog, habit: Habit, key: string): number {
     at = stepPeriod(habit.cadence, at, -1);
   }
   return run;
-}
-
-/** Everything tracked under one category, in the order it was added. */
-export function byCategory(habits: Habit[], categoryId: string | null): Habit[] {
-  return habits.filter((h) => !h.archivedAt && (h.categoryId ?? null) === categoryId);
-}
-
-/**
- * How a whole category is going: every tick owed across its habits over the
- * last `count` periods, against every tick made.
- */
-export function categoryRate(
-  log: TrackerLog,
-  habits: Habit[],
-  today: Date,
-  count: number,
-): { met: number; of: number } {
-  let met = 0;
-  let of = 0;
-  for (const habit of habits) {
-    const here = rateOf(log, habit, periodKey(habit.cadence, today), count);
-    met += here.met;
-    of += here.of;
-  }
-  return { met, of };
 }

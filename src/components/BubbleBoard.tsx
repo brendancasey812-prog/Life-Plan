@@ -20,7 +20,7 @@ import { periodOf, todayKey } from "@/lib/goals";
 import { useGoHome } from "@/lib/goHome";
 import { rampColour, tileFill, tileStyle } from "@/lib/planet";
 import { AREA_COLOURS, areaColour } from "./Dial";
-import { periodKey, rateOf } from "@/lib/tracker";
+import { useAreas } from "@/lib/useAreas";
 import { usePlan } from "@/lib/store";
 import { bubbleNoteKey, deleteNotes } from "@/lib/notes";
 import type { Bubble, TreeId } from "@/lib/types";
@@ -192,8 +192,7 @@ export function BubbleBoard({
     return { prev: order[at - 1] ?? null, next: order[at + 1] ?? null };
   }, [focus, tree]);
 
-  const habits = usePlan((s) => s.habits);
-  const trackerLog = usePlan((s) => s.tracker);
+  const areas = useAreas("month");
 
   const children = useMemo(
     () => (focus?.childIds ?? []).map((id) => tree.nodes[id]).filter(Boolean),
@@ -227,18 +226,10 @@ export function BubbleBoard({
    * else says what is inside it, so a tile is never just a coloured slab.
    */
   const statOf = (node: Bubble): string => {
-    const mine = habits.filter((h) => !h.archivedAt && h.categoryId === node.id);
-    if (mine.length) {
-      let met = 0;
-      let of = 0;
-      for (const habit of mine) {
-        const span = habit.cadence === "daily" ? 28 : habit.cadence === "weekly" ? 8 : 6;
-        const here = rateOf(trackerLog, habit, periodKey(habit.cadence, today), span);
-        met += here.met;
-        of += here.of;
-      }
-      const kept = of ? ` · ${Math.round((met / of) * 100)}% kept` : "";
-      return `${mine.length} tracked${kept}`;
+    const area = areas.find((a) => a.id === node.id);
+    if (area?.total) {
+      const kept = `${Math.round((area.done / area.total) * 100)}% kept`;
+      return area.tracked ? `${area.tracked} tracked · ${kept}` : kept;
     }
     const kids = node.childIds.length;
     if (kids) return `${kids} inside`;

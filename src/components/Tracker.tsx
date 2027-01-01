@@ -12,18 +12,14 @@ import {
   countAt,
   daysOf,
   metAt,
-  windowOf,
   periodKey,
   periodLabel,
-  rateOf,
   stepPeriod,
   streakOf,
 } from "@/lib/tracker";
 import type { Cadence, Habit, TrackerLog } from "@/lib/types";
-import { Ring, Run, areaColour } from "./Dial";
-
-/** How many periods back a rate is read over, by how often it comes round. */
-const WINDOW: Record<Cadence, number> = { daily: 28, weekly: 8, monthly: 6 };
+import { Ring, RangeTabs, Run, areaColour } from "./Dial";
+import { RANGES, boundsOf, habitOver, periodsIn, type Range } from "@/lib/stats";
 
 /** Sunday first, the way the weeks are shown. */
 const DAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -47,6 +43,7 @@ export function Tracker() {
   const firstWeek = mondayOf(new Date(`${TRACKER_FROM}T00:00:00`));
   const [week, setWeek] = useState(firstWeek);
   const [adding, setAdding] = useState(false);
+  const [range, setRange] = useState<Range>("week");
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   // The week the plan opens on is only knowable in the browser: this is a
@@ -134,18 +131,19 @@ export function Tracker() {
         </div>
 
         {categories.length > 0 && (
-          <div className="mt-6 flex flex-wrap items-start gap-6 border-y border-edge py-5">
+          <div className="mt-6 flex flex-wrap items-center gap-6 border-y border-edge py-5">
+            <RangeTabs value={range} onChange={(id) => setRange(id as Range)} options={RANGES} />
             {categories.map((group) => {
-              const rate = groupRate(group.items, log, week);
+              const rate = groupRate(group.items, log, range);
               return (
                 <Ring
                   key={group.label}
-                  value={rate.met}
-                  of={Math.max(1, rate.of)}
+                  value={rate.done}
+                  of={Math.max(1, rate.total)}
                   size={64}
                   colour={group.colour}
                   label={group.label}
-                  centre={rate.of ? `${Math.round((rate.met / rate.of) * 100)}%` : "–"}
+                  centre={rate.total ? `${Math.round((rate.done / rate.total) * 100)}%` : "–"}
                 />
               );
             })}
@@ -184,6 +182,7 @@ export function Tracker() {
                     month={month}
                     today={today}
                     colour={group.colour}
+                    range={range}
                     onTick={(key, count) => setTick(habit.id, key, count)}
                     onRename={(title) => updateHabit(habit.id, { title })}
                     onDelete={() => setPendingDelete(habit.id)}
@@ -244,17 +243,17 @@ export function Tracker() {
   );
 }
 
-/** How a whole category went over the stretch behind this week. */
-function groupRate(items: Habit[], log: TrackerLog, week: string): { met: number; of: number } {
-  let met = 0;
-  let of = 0;
+/** How a whole category went over the stretch being read. */
+function groupRate(items: Habit[], log: TrackerLog, range: Range): { done: number; total: number } {
+  const { from, to } = boundsOf(range);
+  let done = 0;
+  let total = 0;
   for (const habit of items) {
-    const key = habit.cadence === "weekly" ? week : periodKey(habit.cadence, week);
-    const here = rateOf(log, habit, key, WINDOW[habit.cadence]);
-    met += here.met;
-    of += here.of;
+    const here = habitOver(log, habit, from, to);
+    done += here.done;
+    total += here.total;
   }
-  return { met, of };
+  return { done, total };
 }
 
 function HabitRow({
@@ -265,12 +264,14 @@ function HabitRow({
   month,
   today,
   colour,
+  range,
   onTick,
   onRename,
   onDelete,
 }: {
   habit: Habit;
   colour: string;
+  range: Range;
   log: TrackerLog;
   week: string;
   days: string[];
@@ -282,17 +283,13 @@ function HabitRow({
 }) {
   const periodFor = habit.cadence === "weekly" ? week : month;
   const target = habit.cadence === "daily" ? 1 : Math.max(1, habit.target);
-  const anchor = habit.cadence === "daily" ? today || week : periodFor;
-  const run = windowOf(habit.cadence, anchor, habit.cadence === "daily" ? 14 : 10).map((k) =>
-    metAt(log, habit, k),
-  );
+  const { from, to } = boundsOf(range);
+
+  // The run and the figure beside it both cover the stretch being read, so
+  // nothing on the row is measured over a window of its own.
+  const run = periodsIn(habit.cadence, from, to).map((key) => metAt(log, habit, key));
+  const rate = { done: run.filter(Boolean).length, total: run.length };
   const streak = streakOf(log, habit, habit.cadence === "daily" ? today || week : periodFor);
-  const rate = rateOf(
-    log,
-    habit,
-    habit.cadence === "daily" ? today || week : periodFor,
-    WINDOW[habit.cadence],
-  );
 
   return (
     <li className="group flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-2 py-2 transition hover:bg-surface">
@@ -312,9 +309,14 @@ function HabitRow({
             <Flame size={12} /> {streak}
           </span>
         )}
-        {rate.of > 1 && (
-          <span className="hidden text-xs text-faint tabular-nums sm:inline">
-            {rate.met}/{rate.of}
+        {rate.total > 1 && (
+          <span
+            title={`${rate.done} of ${rate.total} ${
+              habit.cadence === "daily" ? "days" : habit.cadence === "weekly" ? "weeks" : "months"
+            } in ${RANGES.find((r) => r.id === range)?.label.toLowerCase()}`}
+            className="hidden text-xs text-faint tabular-nums sm:inline"
+          >
+            {rate.done}/{rate.total}
           </span>
         )}
 

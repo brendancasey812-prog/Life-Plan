@@ -24,12 +24,15 @@ export function GoalList({
   meta,
   days,
   empty,
+  dense = false,
 }: {
   noteKey: string;
   meta?: NoteMeta;
   /** The dates to give each goal a dot for. Omitted: one dot, done or not. */
   days?: string[];
   empty: string;
+  /** Tighter, and without the headings — for a card rather than a page. */
+  dense?: boolean;
 }) {
   const goalDays = usePlan((s) => s.goalDays);
   const setGoalDay = usePlan((s) => s.setGoalDay);
@@ -70,14 +73,14 @@ export function GoalList({
   }
 
   if (!shown.length) {
-    return <p className="py-8 text-sm text-faint">{empty}</p>;
+    return <p className={dense ? "text-base text-faint" : "py-8 text-sm text-faint"}>{empty}</p>;
   }
 
   return (
     <div>
       {shown.map((section, s) => (
-        <section key={`${section.heading}-${s}`} className="mb-7">
-          {section.heading && (
+        <section key={`${section.heading}-${s}`} className={dense ? "mb-1" : "mb-7"}>
+          {section.heading && !dense && (
             <div className="mb-2.5 flex items-baseline gap-2.5">
               <span
                 aria-hidden
@@ -96,10 +99,12 @@ export function GoalList({
             {section.goals.map((goal) => (
               <li
                 key={`${goal.at}-${goal.text}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-edge py-2.5 first:border-t-0"
+                className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${
+                  dense ? "py-1" : "border-t border-edge py-2.5 first:border-t-0"
+                }`}
               >
                 <span
-                  className={`min-w-0 flex-1 basis-40 text-[1.02rem] ${
+                  className={`min-w-0 flex-1 ${dense ? "basis-24 truncate text-base" : "basis-40 text-[1.02rem]"} ${
                     goal.done && !days ? "text-faint line-through" : "text-fg"
                   }`}
                 >
@@ -107,7 +112,7 @@ export function GoalList({
                 </span>
 
                 {days ? (
-                  <span className="flex shrink-0 items-center gap-1.5">
+                  <span className={`flex shrink-0 items-center ${dense ? "gap-1" : "gap-1.5"}`}>
                     {days.map((day) => {
                       const on = !!goalDays[goalDayKey(noteKey, goal.text)]?.[day];
                       const date = new Date(`${day}T00:00:00`);
@@ -124,14 +129,16 @@ export function GoalList({
                             day: "numeric",
                             month: "short",
                           })}
-                          className={`flex h-7 w-7 items-center justify-center rounded-full border text-[10px] transition ${
+                          className={`flex items-center justify-center rounded-full border text-[10px] transition ${
+                            dense ? "h-[22px] w-[22px]" : "h-7 w-7"
+                          } ${
                             on
                               ? "border-transparent bg-done text-white"
                               : "border-edge2 text-faint hover:border-accent hover:text-accentink"
                           }`}
                         >
                           {on ? (
-                            <Check size={13} />
+                            <Check size={dense ? 11 : 13} />
                           ) : (
                             date.toLocaleDateString(undefined, { weekday: "narrow" })
                           )}
@@ -145,7 +152,9 @@ export function GoalList({
                     disabled={busy}
                     aria-pressed={goal.done}
                     aria-label={`${goal.done ? "Untick" : "Tick"} ${goal.text}`}
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition ${
+                    className={`flex shrink-0 items-center justify-center rounded-full border transition ${
+                      dense ? "h-[22px] w-[22px]" : "h-7 w-7"
+                    } ${
                       goal.done
                         ? "border-transparent bg-done text-white"
                         : "border-edge2 text-transparent hover:border-accent hover:text-accent/40"

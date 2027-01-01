@@ -99,3 +99,33 @@ export function Run({ marks, colour: tint }: { marks: boolean[]; colour?: string
     </span>
   );
 }
+
+/** Which stretch a reading covers: this week, this month, this year. */
+export function RangeTabs({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  options: { id: string; label: string }[];
+}) {
+  return (
+    <span className="flex shrink-0 items-center rounded-full border border-edge p-0.5">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          onClick={() => onChange(option.id)}
+          aria-pressed={value === option.id}
+          className={`rounded-full px-2.5 py-1 text-xs whitespace-nowrap transition ${
+            value === option.id
+              ? "bg-accentsoft font-medium text-accentink"
+              : "text-faint hover:text-fg"
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </span>
+  );
+}
