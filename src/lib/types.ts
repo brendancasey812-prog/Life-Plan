@@ -160,6 +160,12 @@ export interface Trip {
   /** What it was, or is going to be. Optional — a country and a year is enough. */
   label: string;
   year: number;
+  /**
+   * Which month, 0–11, when it is known. Optional, and left out on the
+   * trips already saved: a country and a year is still a whole trip, and a
+   * plan for "somewhere in 2028" should not have to invent a January.
+   */
+  month?: number;
   /** Been, as against still planned. */
   done: boolean;
   createdAt: number;

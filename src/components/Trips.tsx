@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, MapPin, Plus, Trash2 } from "lucide-react";
 import { findTimeline } from "@/lib/goals";
+import { MONTHS } from "@/lib/seed";
 import { useGoHome } from "@/lib/goHome";
 import { useHydrated } from "@/lib/hydrated";
 import { bubbleNoteKey } from "@/lib/notes";
@@ -32,6 +33,7 @@ export function Trips() {
   const [selected, setSelected] = useState<string | null>(null);
   const [year, setYear] = useState(thisYear);
   const [label, setLabel] = useState("");
+  const [month, setMonth] = useState<number | "">("");
   const [been, setBeen] = useState(false);
 
   // The year is only knowable in the browser — this is a static export, so
@@ -75,7 +77,9 @@ export function Trips() {
         const meta = found.yearId ? notes[bubbleNoteKey("life", found.yearId)] : undefined;
         return {
           year: y,
-          trips: list.sort((a, b) => a.createdAt - b.createdAt),
+          trips: list.sort(
+            (a, b) => (a.month ?? 99) - (b.month ?? 99) || a.createdAt - b.createdAt,
+          ),
           goals: (meta?.outline ?? []).filter((i) => i.checkable !== false).slice(0, 4),
         };
       });
@@ -87,7 +91,7 @@ export function Trips() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
+      <div className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-9">
         <p className="eyebrow">Trips</p>
         <h1 className="display mt-1 text-[1.9rem] leading-tight sm:text-[2.4rem]">
           {countries ? (
@@ -118,16 +122,42 @@ export function Trips() {
                     className="mt-3 flex flex-wrap items-center gap-2"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      addTrip({ countryId: chosen.id, year, label, done: been });
+                      addTrip({
+                        countryId: chosen.id,
+                        year,
+                        month: month === "" ? undefined : month,
+                        label,
+                        done: been,
+                      });
                       setLabel("");
+                      setMonth("");
+                      (
+                        e.currentTarget.elements.namedItem("trip-label") as HTMLInputElement
+                      )?.focus();
                     }}
                   >
                     <input
+                      name="trip-label"
                       value={label}
                       onChange={(e) => setLabel(e.target.value)}
                       placeholder="What for? (optional)"
                       className="min-w-0 flex-1 basis-44 rounded-lg border border-edge bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
                     />
+                    <select
+                      value={month}
+                      onChange={(e) =>
+                        setMonth(e.target.value === "" ? "" : Number(e.target.value))
+                      }
+                      aria-label="Which month"
+                      className="rounded-lg border border-edge bg-surface px-2.5 py-2 text-sm text-fg outline-none focus:border-accent"
+                    >
+                      <option value="">Month…</option>
+                      {MONTHS.map((name, i) => (
+                        <option key={name} value={i}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
                     <input
                       type="number"
                       value={year}
@@ -227,6 +257,11 @@ export function Trips() {
                           >
                             {countryById(trip.countryId)?.name ?? "Somewhere"}
                           </button>
+                          {trip.month !== undefined && (
+                            <span className="shrink-0 text-sm text-faint">
+                              {MONTHS[trip.month]}
+                            </span>
+                          )}
                           {trip.label && (
                             <span className="min-w-0 flex-1 truncate text-sm text-faint">
                               {trip.label}

@@ -188,7 +188,9 @@ interface Actions {
   /** Records what a note page holds; null once the page is empty or gone. */
   /** Marks a written goal done, or not, on one day. */
   setGoalDay: (noteKey: string, line: string, day: string, on: boolean) => void;
-  addTrip: (trip: Pick<Trip, "countryId" | "year" | "label" | "done">) => string;
+  addTrip: (
+    trip: Pick<Trip, "countryId" | "year" | "label" | "done"> & { month?: number },
+  ) => string;
   updateTrip: (id: string, patch: Partial<Omit<Trip, "id" | "createdAt">>) => void;
   deleteTrip: (id: string) => void;
   addHabit: (habit: Pick<Habit, "title" | "cadence" | "target" | "categoryId">) => string;
@@ -684,12 +686,12 @@ export const usePlan = create<PlanStore>()(
           };
         }),
 
-      addTrip: ({ countryId, year, label, done }) => {
+      addTrip: ({ countryId, year, month, label, done }) => {
         const id = newId("t");
         set((s) => ({
           trips: [
             ...s.trips,
-            { id, countryId, year, label: label.trim(), done, createdAt: Date.now() },
+            { id, countryId, year, month, label: label.trim(), done, createdAt: Date.now() },
           ],
         }));
         return id;
