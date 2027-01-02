@@ -3,7 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Menu, Pencil, Plus, Settings, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  Menu,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Settings,
+  X,
+} from "lucide-react";
 import { MONTHS } from "@/lib/seed";
 import { mondayOf, weekShort } from "@/lib/calendarWeek";
 import { md } from "@/lib/dates";
@@ -11,6 +23,7 @@ import { todayKey } from "@/lib/goals";
 import { goHome } from "@/lib/goHome";
 import { useHydrated } from "@/lib/hydrated";
 import { usePlan } from "@/lib/store";
+import { useAutoSync } from "@/lib/useAutoSync";
 import { SettingsPanel } from "./SettingsPanel";
 
 /**
@@ -66,6 +79,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [showSettings, setShowSettings] = useState(false);
   const [editingTabs, setEditingTabs] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
+  // The plan follows the person between their devices on its own; this is
+  // only the line that says where it stands.
+  const sync = useAutoSync();
 
   // trailingSlash: true means routes arrive as "/weeks/".
   const current = pathname.replace(/\/+$/, "") || "/";
@@ -239,6 +255,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Settings size={16} />
         </button>
       </div>
+
+      {/* Whether this device is level with the others. Silence when there is
+          nothing to say; a plan kept in one browser says nothing at all. */}
+      {sync.on && (
+        <button
+          onClick={() => setShowSettings(true)}
+          className={`flex w-full items-center gap-2 border-t border-edge px-4 py-2 text-left text-xs transition hover:bg-surface2 ${
+            sync.clash ? "text-dangerink" : "text-faint"
+          }`}
+        >
+          {sync.clash ? (
+            <AlertTriangle size={12} className="shrink-0" />
+          ) : sync.working ? (
+            <RefreshCw size={12} className="shrink-0 animate-spin" />
+          ) : (
+            <Cloud size={12} className="shrink-0" />
+          )}
+          {sync.clash
+            ? "Two copies disagree — choose one"
+            : sync.working
+              ? "Syncing…"
+              : sync.dirty
+                ? "Saving to your other devices…"
+                : "Synced"}
+        </button>
+      )}
     </div>
   );
 
