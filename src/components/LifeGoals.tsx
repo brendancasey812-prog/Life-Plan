@@ -31,7 +31,7 @@ export function LifeGoals() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-5xl px-5 py-7 sm:px-8">
         <header className="flex items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Life Goals</h1>

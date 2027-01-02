@@ -9,7 +9,7 @@ export default function EveryWeekPage() {
   if (!hydrated) return <Loading />;
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-4xl px-5 py-7 sm:px-8">
         <div className="pane rounded-2xl border border-edge bg-surface p-5 sm:p-6">
           <WeeklyGoals limit={30} />
         </div>

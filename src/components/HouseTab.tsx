@@ -40,7 +40,7 @@ export function HouseTab() {
 
   return (
     <div ref={scrollRef} className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-8">
         <header className="pane relative overflow-hidden rounded-2xl border border-edge px-5 py-5 sm:px-7">
           <div
             className="pointer-events-none absolute inset-0 -z-10"

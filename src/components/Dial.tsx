@@ -1,11 +1,30 @@
 "use client";
 
 /**
- * Five colours that are plainly different from one another, so a category is
- * known by its colour across the whole app. The old hues walked one green to
- * blue band, which made five areas of a life look like one.
+ * The five areas of the plan, as the variables that hold their colours —
+ * `globals.css` says which hex each takes in each mode, and why these five.
+ *
+ * Variables rather than hex so a chart, a tile and a ring all ask for the
+ * same thing and all follow the theme without a line of JavaScript. Colour
+ * follows the area, never a bar's position in a chart: filter a chart and
+ * what is left keeps the colour it had.
  */
-export const AREA_COLOURS = ["#f0a24b", "#e2715f", "#9d8ae8", "#46b394", "#6fa8dc"];
+export const AREA_COLOURS = [
+  "var(--area-1)",
+  "var(--area-2)",
+  "var(--area-3)",
+  "var(--area-4)",
+  "var(--area-5)",
+];
+
+/** One hue, light to dark: how much of something, not which something. */
+export const HEAT = [
+  "var(--heat-1)",
+  "var(--heat-2)",
+  "var(--heat-3)",
+  "var(--heat-4)",
+  "var(--heat-5)",
+];
 
 export const areaColour = (i: number) => AREA_COLOURS[i % AREA_COLOURS.length];
 

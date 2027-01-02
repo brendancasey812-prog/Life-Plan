@@ -450,7 +450,7 @@ function Surface({
           if (e.target === e.currentTarget) editor.chain().focus("end").run();
         }}
       >
-        <EditorContent editor={editor} className="mx-auto max-w-3xl" />
+        <EditorContent editor={editor} className="mx-auto max-w-4xl" />
       </div>
     </div>
   );

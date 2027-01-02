@@ -79,13 +79,16 @@ export function tileStyle(hue: number): CSSProperties {
   };
 }
 
-/** Mixes two `#rrggbb` colours, `t` of the way from the first to the second. */
+/**
+ * Mixes two colours, `t` of the way from the first to the second, in the
+ * browser rather than here. The areas' colours are CSS variables now — one
+ * step per theme — so there is no hex to read at this point; `color-mix`
+ * resolves them where they are used, and mixes in a perceptual space, which
+ * hand-rolled channel averaging did not.
+ */
 function mix(a: string, b: string, t: number): string {
-  const read = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [r1, g1, b1] = read(a);
-  const [r2, g2, b2] = read(b);
-  const at = (x: number, y: number) => Math.round(x + (y - x) * t);
-  return `rgb(${at(r1, r2)} ${at(g1, g2)} ${at(b1, b2)})`;
+  const at = Math.round(Math.min(1, Math.max(0, t)) * 100);
+  return `color-mix(in oklab, ${b} ${at}%, ${a})`;
 }
 
 /**

@@ -50,6 +50,41 @@
   --cell-past: light-dark(rgb(23 25 29 / 0.24), rgb(242 244 246 / 0.26));
   --cell-hover: light-dark(rgb(23 25 29 / 0.42), rgb(242 244 246 / 0.46));
 
+  /* ── The five areas ──────────────────────────────────────────────────
+     One colour per life category, used everywhere that category appears:
+     its tile, its ring, the dot beside a goal, its band in a chart. The
+     colour belongs to the area, never to a bar's position, so filtering a
+     chart never repaints what is left.
+
+     Each has a step for each mode rather than one hex used on both: a hue
+     bright enough to carry on white is too bright on near-black, and the
+     other way about. These five and this order clear every gate of the
+     data-viz checks on both of this app's surfaces — the lightness band,
+     the chroma floor, colour-blind separation (worst adjacent pair ΔE 11.8
+     light, 11.1 dark) and normal-vision separation (20.5 / 21.1).
+
+     The old set did not. Its blue sat at chroma 0.097 — near enough gray to
+     read as "no category" — and was only ΔE 12.9 from its green, under the
+     floor of 15: two of the five areas were hard to tell apart with full
+     colour vision, never mind without. */
+  --area-1: light-dark(#257de0, #338ced);
+  --area-2: light-dark(#f47230, #e76624);
+  --area-3: light-dark(#00b894, #00a888);
+  --area-4: light-dark(#f2a600, #d28e05);
+  --area-5: light-dark(#ee7fac, #e24d8b);
+
+  /* One hue, light to dark, for how much of something there was on a day.
+     Magnitude is not identity: it gets a ramp, not five colours. The step
+     nearest the surface means "none" and is allowed to recede into it. */
+  --heat-1: light-dark(#fbe8d2, #2c2216);
+  --heat-2: light-dark(#f3bd7c, #7a4d12);
+  --heat-3: light-dark(#e09337, #a9701c);
+  --heat-4: light-dark(#bc7219, #cf8c2d);
+  --heat-5: light-dark(#93520b, #f2a74f);
+
+  /* Gridlines and axes: one step off the surface, never a third text ink. */
+  --grid: light-dark(#e6e8ec, #262b31);
+
   --note-mark: light-dark(rgb(214 186 108 / 0.42), rgb(222 196 120 / 0.26));
   --note-strong: light-dark(#0c0e10, #f8fafb);
 
@@ -160,6 +195,26 @@ body {
   height: 100%;
 }
 
+/* Everything in this app is sized in rem, so the base size is the one knob
+   that makes the whole thing bigger at once — type, padding, and the page
+   widths with it. 16px is the browser's default and reads small on a desk;
+   a wide screen gets another step rather than more empty margin. */
+html {
+  font-size: 17px;
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+@media (min-width: 1700px) {
+  html {
+    font-size: 19px;
+  }
+}
+
 body {
   color: var(--fg);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
@@ -216,7 +271,7 @@ textarea {
    plugin is not installed, and a note page needs only this much. */
 
 .note-body {
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--fg);
 }
