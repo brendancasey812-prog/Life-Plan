@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Download, Monitor, Moon, RotateCcw, Sun, Upload, X } from "lucide-react";
 import { allNotes, clearAllNotes, restoreNotes } from "@/lib/notes";
 import { exportable, parsePlan, usePlan } from "@/lib/store";
+import { SyncPanel } from "./SyncPanel";
 import { setTheme, useTheme, type Theme } from "@/lib/theme";
 import type { NoteBody } from "@/lib/types";
 
@@ -126,10 +127,14 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           />
         </Field>
 
+        <div className="border-t border-edge pt-5">
+          <SyncPanel />
+        </div>
+
         <div className="space-y-3 border-t border-edge pt-5">
           <p className="text-xs text-faint">
-            Everything — notes and pictures included — is stored in this browser only. Export a copy
-            to move it somewhere else.
+            Without sync, everything — notes and pictures included — is stored in this browser only.
+            Export a copy to move it somewhere else.
           </p>
           <div className="flex gap-2">
             <button
