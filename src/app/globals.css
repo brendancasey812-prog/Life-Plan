@@ -387,15 +387,16 @@ textarea {
   flex-shrink: 0;
 }
 
-/* Round, like every other tick in the app. The native box cannot be made
-   round, so it is drawn here and the real input only keeps the behaviour. */
+/* A box, like every other tick in the app. The native control cannot be
+   restyled as one, so it is drawn here and the real input keeps only the
+   behaviour. */
 .note-body ul[data-type="taskList"] input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
   width: 1.05em;
   height: 1.05em;
   border: 1px solid var(--edge-2);
-  border-radius: 50%;
+  border-radius: 4px;
   cursor: pointer;
   display: grid;
   place-content: center;

@@ -434,7 +434,7 @@ function Cell({
       onClick={onClick}
       aria-pressed={on}
       aria-label={label}
-      className={`flex h-7 w-7 items-center justify-center rounded-full border text-[10px] transition ${
+      className={`flex h-7 w-7 items-center justify-center rounded-md border text-[10px] transition ${
         on
           ? "border-transparent bg-done text-white"
           : `${now ? "border-accent text-accentink" : "border-edge2 text-faint"} hover:border-accent hover:text-accentink`

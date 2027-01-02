@@ -214,7 +214,7 @@ export function GoalList({
                             day: "numeric",
                             month: "short",
                           })}
-                          className={`flex items-center justify-center rounded-full border text-[10px] transition ${
+                          className={`flex items-center justify-center rounded-md border text-[10px] transition ${
                             dense ? "h-[22px] w-[22px]" : "h-7 w-7"
                           } ${
                             on
@@ -237,7 +237,7 @@ export function GoalList({
                     disabled={busy}
                     aria-pressed={goal.done}
                     aria-label={`${goal.done ? "Untick" : "Tick"} ${goal.text}`}
-                    className={`flex shrink-0 items-center justify-center rounded-full border transition ${
+                    className={`flex shrink-0 items-center justify-center rounded-md border transition ${
                       dense ? "h-[22px] w-[22px]" : "h-7 w-7"
                     } ${
                       goal.done

@@ -183,7 +183,7 @@ export function StandingGoals({
                           day: "numeric",
                           month: "short",
                         })}
-                        className={`flex h-8 w-8 items-center justify-center rounded-full border text-[11px] transition ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-md border text-[11px] transition ${
                           on
                             ? "border-transparent bg-done text-white"
                             : "border-edge2 text-faint hover:border-accent hover:text-accentink"
@@ -215,7 +215,7 @@ export function StandingGoals({
                     }
                     aria-pressed={count > 0}
                     aria-label={`${habit.title} this month`}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                    className={`flex h-8 w-8 items-center justify-center rounded-md border transition ${
                       count > 0
                         ? "border-transparent bg-done text-white"
                         : "border-edge2 text-transparent hover:border-accent hover:text-accent/40"
