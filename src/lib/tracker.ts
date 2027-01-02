@@ -49,9 +49,23 @@ export function countAt(log: TrackerLog, habitId: string, key: string): number {
   return log[habitId]?.[key] ?? 0;
 }
 
+/**
+ * How many times a habit happened in the period a key names.
+ *
+ * A weekly habit is kept by the day, not by a tally: three trips to the gym
+ * is three days of the week, and which days they were is the thing worth
+ * knowing — whether they were three evenings running or spread across it.
+ * So its week is counted by reading the seven days, and a week can hold at
+ * most one of a thing a day. A daily or monthly one is its own key's count.
+ */
+export function doneIn(log: TrackerLog, habit: Habit, key: string): number {
+  if (habit.cadence !== "weekly") return countAt(log, habit.id, key);
+  return daysOf(key).filter((day) => countAt(log, habit.id, day) > 0).length;
+}
+
 /** Whether a habit met its target in that period. */
 export function metAt(log: TrackerLog, habit: Habit, key: string): boolean {
-  return countAt(log, habit.id, key) >= Math.max(1, habit.target);
+  return doneIn(log, habit, key) >= Math.max(1, habit.target);
 }
 
 /** The period a key names, written out for a person. */

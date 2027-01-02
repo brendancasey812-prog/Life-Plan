@@ -39,6 +39,7 @@ import type {
   Widget,
   WidgetKind,
 } from "./types";
+import { daysOf } from "./tracker";
 import { weekKey } from "./weeks";
 
 const DEFAULT_SETTINGS: Settings = {
@@ -782,7 +783,7 @@ export const usePlan = create<PlanStore>()(
     }),
     {
       name: "life-plan-v1",
-      version: 23,
+      version: 24,
       partialize: (s): PlanState => ({
         settings: s.settings,
         focus: s.focus,
@@ -1035,6 +1036,27 @@ export const usePlan = create<PlanStore>()(
           } catch {
             // No IndexedDB to read; the metas fill in as pages are saved.
           }
+        }
+
+        // A weekly habit used to be a tally against its Monday: "3 this week",
+        // with no record of which days. It is kept by the day now, so three
+        // trips to the gym are three days and the week reads as a shape
+        // rather than a number. A tally already saved cannot say which days
+        // it meant, so it is spread across the first days of its own week —
+        // the count is kept exactly, the days are the best that can be said.
+        if (version < 24) {
+          const log = { ...(state.tracker ?? {}) };
+          for (const habit of state.habits ?? []) {
+            if (habit.cadence !== "weekly") continue;
+            const rows = { ...(log[habit.id] ?? {}) };
+            for (const [key, count] of Object.entries(rows)) {
+              if (count <= 1 || key.length !== 10) continue;
+              delete rows[key];
+              for (const day of daysOf(key).slice(0, Math.min(7, count))) rows[day] = 1;
+            }
+            log[habit.id] = rows;
+          }
+          state.tracker = log;
         }
 
         // The two roots were renamed. Only rename one that still carries its

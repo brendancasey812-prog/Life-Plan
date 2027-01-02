@@ -5,7 +5,7 @@ import { Check, Plus, Repeat, Trash2 } from "lucide-react";
 import { weekDays } from "@/lib/calendarWeek";
 import { usePlan } from "@/lib/store";
 import type { Habit } from "@/lib/types";
-import { CADENCES, countAt, periodKey } from "@/lib/tracker";
+import { CADENCES, countAt, doneIn, periodKey } from "@/lib/tracker";
 import { areaColour } from "./Dial";
 
 /**
@@ -52,7 +52,7 @@ export function StandingGoals({
     (categoryId && map.nodes[categoryId]?.label) || "Unsorted";
 
   const mine = habits
-    .filter((h) => !h.archivedAt && h.cadence !== "monthly")
+    .filter((h) => !h.archivedAt)
     .sort((a, b) => {
       const byArea = areas.indexOf(a.categoryId ?? "") - areas.indexOf(b.categoryId ?? "");
       return byArea !== 0 ? byArea : a.title.localeCompare(b.title);
@@ -67,14 +67,14 @@ export function StandingGoals({
         <Repeat size={13} className="shrink-0 translate-y-px text-faint" />
         <h2 className="display text-[1.15rem]">Recurring</h2>
         <span className="h-px flex-1 bg-edge" />
-        <span className="text-sm text-faint">every {day ? "day" : "week"}</span>
+        <span className="text-sm text-faint">what comes round</span>
       </div>
 
       <ul>
         {mine.map((habit) => {
           const week = periodKey("weekly", new Date(`${monday}T00:00:00`));
           const target = habit.cadence === "daily" ? 1 : Math.max(1, habit.target);
-          const count = countAt(log, habit.id, week);
+          const count = doneIn(log, habit, week);
 
           return (
             <li
@@ -161,16 +161,28 @@ export function StandingGoals({
                 </span>
               )}
 
-              {habit.cadence === "daily" ? (
+              {/* Seven days, Sunday to Saturday, whatever the cadence. A
+                  daily thing wants one a day; a weekly one wants to know
+                  which days it happened on, not only how many. On a day's
+                  own page there is one box: that day. */}
+              {habit.cadence !== "monthly" ? (
                 <span className="flex shrink-0 items-center gap-1.5">
-                  {days.map((day) => {
-                    const on = countAt(log, habit.id, day) > 0;
+                  {days.map((date) => {
+                    const on = countAt(log, habit.id, date) > 0;
+                    const when = new Date(`${date}T00:00:00`);
                     return (
                       <button
-                        key={day}
-                        onClick={() => setTick(habit.id, day, on ? 0 : 1)}
+                        key={date}
+                        onClick={() => setTick(habit.id, date, on ? 0 : 1)}
                         aria-pressed={on}
-                        aria-label={`${habit.title} on ${day}`}
+                        aria-label={`${habit.title} on ${when.toLocaleDateString(undefined, {
+                          weekday: "long",
+                        })}`}
+                        title={when.toLocaleDateString(undefined, {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "short",
+                        })}
                         className={`flex h-8 w-8 items-center justify-center rounded-full border text-[11px] transition ${
                           on
                             ? "border-transparent bg-done text-white"
@@ -180,53 +192,37 @@ export function StandingGoals({
                         {on ? (
                           <Check size={14} />
                         ) : (
-                          new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
-                            weekday: "narrow",
-                          })
+                          when.toLocaleDateString(undefined, { weekday: "narrow" })
                         )}
                       </button>
                     );
                   })}
-                </span>
-              ) : day ? (
-                // A weekly target on a single day: one press logs one of them
-                // against the week this day belongs to.
-                <span className="flex shrink-0 items-center gap-2">
-                  <button
-                    onClick={() => setTick(habit.id, week, count >= target ? 0 : count + 1)}
-                    aria-label={`Log one ${habit.title} · ${count} of ${target} this week`}
-                    className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition ${
-                      count >= target
-                        ? "border-transparent bg-done text-white"
-                        : "border-edge2 text-muted hover:border-accent hover:text-accentink"
-                    }`}
-                  >
-                    {count >= target ? <Check size={14} /> : <Plus size={14} />}
-                    <span className="tabular-nums">
-                      {count}/{target} this week
+                  {habit.cadence === "weekly" && (
+                    <span className="w-10 text-right text-sm text-faint tabular-nums">
+                      {count}/{target}
                     </span>
-                  </button>
+                  )}
                 </span>
               ) : (
-                <span className="flex shrink-0 items-center gap-1.5">
-                  {Array.from({ length: target }, (_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setTick(habit.id, week, count > i ? i : i + 1)}
-                      aria-pressed={count > i}
-                      aria-label={`${habit.title}, ${i + 1} of ${target}`}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
-                        count > i
-                          ? "border-transparent bg-done text-white"
-                          : "border-edge2 text-transparent hover:border-accent hover:text-accent/40"
-                      }`}
-                    >
-                      <Check size={14} />
-                    </button>
-                  ))}
-                  <span className="w-10 text-sm text-faint tabular-nums">
-                    {count}/{target}
-                  </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <button
+                    onClick={() =>
+                      setTick(
+                        habit.id,
+                        periodKey("monthly", new Date(`${monday}T00:00:00`)),
+                        count ? 0 : 1,
+                      )
+                    }
+                    aria-pressed={count > 0}
+                    aria-label={`${habit.title} this month`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                      count > 0
+                        ? "border-transparent bg-done text-white"
+                        : "border-edge2 text-transparent hover:border-accent hover:text-accent/40"
+                    }`}
+                  >
+                    <Check size={14} />
+                  </button>
                 </span>
               )}
             </li>

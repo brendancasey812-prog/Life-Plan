@@ -10,6 +10,7 @@ import {
   CADENCES,
   TRACKER_FROM,
   countAt,
+  doneIn,
   daysOf,
   metAt,
   periodKey,
@@ -360,7 +361,10 @@ function HabitRow({
           <Run marks={run} colour={colour} />
         </span>
 
-        {habit.cadence === "daily" ? (
+        {habit.cadence !== "monthly" ? (
+          // Seven days, whichever the cadence. A weekly target is kept by
+          // the day like everything else, so its row says which days it
+          // happened on and the figure beside it counts them.
           <span className="flex items-center gap-1">
             {days.map((day, i) => (
               <Cell
@@ -372,16 +376,21 @@ function HabitRow({
                 onClick={() => onTick(day, countAt(log, habit.id, day) > 0 ? 0 : 1)}
               />
             ))}
+            {habit.cadence === "weekly" && (
+              <span className="ml-1 w-9 text-right text-xs text-faint tabular-nums">
+                {doneIn(log, habit, week)}/{target}
+              </span>
+            )}
           </span>
         ) : (
-          // One ring instead of a row of boxes: a press fills the next
-          // segment, and a full ring empties.
+          // A month is the one thing a day cannot be pinned to: one ring,
+          // filled a press at a time.
           <button
             onClick={() => {
               const count = countAt(log, habit.id, periodFor);
               onTick(periodFor, count >= target ? 0 : count + 1);
             }}
-            aria-label={`${habit.title}: ${countAt(log, habit.id, periodFor)} of ${target} this ${habit.cadence === "weekly" ? "week" : "month"}`}
+            aria-label={`${habit.title}: ${countAt(log, habit.id, periodFor)} of ${target} this month`}
             className="rounded-full transition hover:brightness-125"
           >
             <Ring

@@ -157,7 +157,7 @@ export function Report() {
 
           <Figure
             title={`Every day of ${year}`}
-            caption="A cell a day, darker where more was ticked — shaded against the best day of the year, so a kept year does not read as a flat one. Weekly and monthly targets have no day attached to them, so they are counted by month below instead of being put on a Monday they never claimed."
+            caption="A cell a day, darker where more was ticked — shaded against the best day of the year, so a kept year does not read as a flat one. A monthly target is the one thing with no day attached to it, so it is counted by month below rather than put on a first of the month it never claimed."
             table={
               <DataTable
                 head={["Month", "Days ticked", "Things ticked"]}

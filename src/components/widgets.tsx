@@ -29,7 +29,7 @@ import { iso } from "@/lib/calendarWeek";
 import { goalNoteKey } from "@/lib/house";
 import { byDue, daysUntil, dueLabel, reminderTitle, type DueTone } from "@/lib/reminders";
 import { md } from "@/lib/dates";
-import { countAt, periodKey, streakOf } from "@/lib/tracker";
+import { countAt, doneIn, periodKey, streakOf } from "@/lib/tracker";
 import { OutlineList } from "./OutlineList";
 import { WeeklyGoals } from "./WeeklyGoals";
 import { useHydrated } from "@/lib/hydrated";
@@ -535,16 +535,28 @@ function TrackerWidget() {
         <ul className="mt-3 space-y-2">
           {shown.map((habit) => {
             const key = periodKey(habit.cadence, now);
-            const count = countAt(log, habit.id, key);
+            const count = doneIn(log, habit, key);
             const target = habit.cadence === "daily" ? 1 : Math.max(1, habit.target);
             const done = count >= target;
             const streak = streakOf(log, habit, key);
+            // A weekly thing is kept by the day, so a press here is today's
+            // box — the same tick the week page and the Tracker write.
+            const at = habit.cadence === "weekly" ? periodKey("daily", now) : key;
+            const onToday = countAt(log, habit.id, at) > 0;
             return (
               <li key={habit.id} className="flex items-center gap-2.5">
                 <button
-                  onClick={() => setTick(habit.id, key, done ? 0 : count + 1)}
-                  aria-pressed={done}
-                  aria-label={`${done ? "Clear" : "Tick"} ${habit.title}`}
+                  onClick={() =>
+                    habit.cadence === "weekly"
+                      ? setTick(habit.id, at, onToday ? 0 : 1)
+                      : setTick(habit.id, key, done ? 0 : count + 1)
+                  }
+                  aria-pressed={habit.cadence === "weekly" ? onToday : done}
+                  aria-label={
+                    habit.cadence === "weekly"
+                      ? `${onToday ? "Clear" : "Tick"} ${habit.title} for today`
+                      : `${done ? "Clear" : "Tick"} ${habit.title}`
+                  }
                   className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition ${
                     done
                       ? "border-transparent bg-done text-white"

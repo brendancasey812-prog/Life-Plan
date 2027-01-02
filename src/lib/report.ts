@@ -1,6 +1,6 @@
 import { iso } from "./calendarWeek";
 import { periodsIn } from "./stats";
-import { TRACKER_FROM, countAt, metAt } from "./tracker";
+import { TRACKER_FROM, doneIn, metAt } from "./tracker";
 import type { GoalDays, Habit, TrackerLog } from "./types";
 
 /** Done against what was owed, plus the raw number of times it happened. */
@@ -55,11 +55,12 @@ export function yearsLogged(log: TrackerLog, now = new Date()): number[] {
 /**
  * What was ticked on each day of a year.
  *
- * Only the things that are actually filed to a day go in here: a daily
- * habit's tick, and a weekly goal's dot, which records the day it happened
- * on. A weekly or monthly target is a count against a stretch with no day
- * attached to it, and putting one on its Monday would be inventing a day it
- * never claimed. Those are counted by month instead.
+ * Only the things that are actually filed to a day go in here — which is now
+ * nearly all of it: a daily habit's tick, a weekly one's (three trips to the
+ * gym are three days), and a written goal's dot. A monthly target is the one
+ * count against a stretch with no day attached to it, and putting it on the
+ * first of the month would invent a day it never claimed, so those are
+ * counted by month instead.
  */
 export function perDay(
   log: TrackerLog,
@@ -74,7 +75,7 @@ export function perDay(
   };
 
   for (const habit of habits) {
-    if (habit.cadence !== "daily") continue;
+    if (habit.cadence === "monthly") continue;
     for (const [key, count] of Object.entries(log[habit.id] ?? {})) {
       if (count > 0 && key.length === 10) bump(key, 1);
     }
@@ -132,7 +133,7 @@ export function byMonthAndArea(
     if (area < 0) continue;
     // The same periods the headline counts, so the columns add up to it.
     for (const key of periodsIn(habit.cadence, from, to)) {
-      const count = countAt(log, habit.id, key);
+      const count = doneIn(log, habit, key);
       if (count > 0) out[monthOfKey(key, year)][area] += count;
     }
   }
@@ -152,7 +153,7 @@ export function habitsOverYear(
     .map((habit) => {
       const keys = periodsIn(habit.cadence, from, to);
       let sessions = 0;
-      for (const key of keys) sessions += countAt(log, habit.id, key);
+      for (const key of keys) sessions += doneIn(log, habit, key);
       return {
         habit,
         sessions,
@@ -173,7 +174,7 @@ export function totalsByYear(
     const { from, to } = yearBounds(year, now);
     let total = 0;
     for (const habit of habits) {
-      for (const key of periodsIn(habit.cadence, from, to)) total += countAt(log, habit.id, key);
+      for (const key of periodsIn(habit.cadence, from, to)) total += doneIn(log, habit, key);
     }
     return { year, total };
   });

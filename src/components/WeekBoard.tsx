@@ -143,7 +143,7 @@ export function WeekBoard() {
             category that happens to have one. */}
         <p className="mt-6 text-xs text-faint">
           <Repeat size={11} className="inline-block -translate-y-px text-faint" /> Recurring goals
-          come round every week and are kept on the{" "}
+          come round again and again, and are kept on the{" "}
           <Link href="/tracker" className="text-accentink underline underline-offset-4">
             Tracker
           </Link>
