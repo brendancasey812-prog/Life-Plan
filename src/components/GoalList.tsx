@@ -26,7 +26,6 @@ export function GoalList({
   empty,
   dense = false,
   onAdd,
-  standing,
   headings,
 }: {
   noteKey: string;
@@ -38,8 +37,6 @@ export function GoalList({
   dense?: boolean;
   /** Given, each section gets a line to type a new goal straight into. */
   onAdd?: (heading: string | null, text: string) => void;
-  /** Anything that belongs under a heading before the goals written there. */
-  standing?: (heading: string | null) => React.ReactNode;
   /**
    * The headings the page would be laid out under. A page nobody has written
    * on yet has no outline to read them from, and without them a day would
@@ -48,9 +45,22 @@ export function GoalList({
   headings?: string[];
 }) {
   const goalDays = usePlan((s) => s.goalDays);
+  const map = usePlan((s) => s.trees.map);
   const setGoalDay = usePlan((s) => s.setGoalDay);
   const setNoteMeta = usePlan((s) => s.setNoteMeta);
   const [busy, setBusy] = useState(false);
+
+  // A heading's dot is its area's colour, found by name in the tree — not by
+  // where the heading happens to sit on this page. Colour follows the area,
+  // so Outdoors is the same colour on every page and in every chart, and a
+  // heading that is not an area (Miscellaneous) takes none.
+  const areaIds = map.nodes[map.rootId]?.childIds ?? [];
+  const colourOf = (heading: string | null) => {
+    const at = areaIds.findIndex(
+      (id) => map.nodes[id]?.label.trim().toLowerCase() === heading?.trim().toLowerCase(),
+    );
+    return at >= 0 ? areaColour(at) : "var(--faint)";
+  };
 
   const items = meta?.outline ?? [];
   const isHeading = (i: { checkable?: boolean }) => i.checkable === false;
@@ -70,11 +80,11 @@ export function GoalList({
     sections[sections.length - 1].goals.push({ text: item.text, done: !!item.done, at });
   });
   const known = new Set(sections.map((s) => s.heading));
-  const blanks = (onAdd || standing ? (headings ?? []) : [])
+  const blanks = (onAdd ? (headings ?? []) : [])
     .filter((name) => !known.has(name))
     .map((heading) => ({ heading, goals: [] as { text: string; done: boolean; at: number }[] }));
   const all = [...sections, ...blanks];
-  const shown = onAdd || standing ? all : all.filter((s) => s.goals.length);
+  const shown = onAdd ? all : all.filter((s) => s.goals.length);
 
   /** Ticks the page's own box, which is what a month or a year is kept by. */
   async function toggle(at: number, text: string) {
@@ -103,7 +113,7 @@ export function GoalList({
               <span
                 aria-hidden
                 className="h-2 w-2 shrink-0 translate-y-px rounded-full"
-                style={{ background: areaColour(s) }}
+                style={{ background: colourOf(section.heading) }}
               />
               <h2 className="display text-[1.05rem]">{section.heading}</h2>
               <span className="h-px flex-1 bg-edge" />
@@ -112,8 +122,6 @@ export function GoalList({
               </span>
             </div>
           )}
-
-          {standing?.(section.heading)}
 
           <ul>
             {section.goals.map((goal) => (

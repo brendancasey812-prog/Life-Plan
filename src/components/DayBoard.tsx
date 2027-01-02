@@ -71,7 +71,7 @@ export function DayBoard() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8">
+      <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-9">
         <p className="eyebrow">
           {named.toLocaleDateString(undefined, { weekday: "long" })}
           {on === today ? " · today" : ""}
@@ -118,6 +118,9 @@ export function DayBoard() {
 
         <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div>
+            {/* What comes round, then the day's own categories. A weekly
+                target gets one press here, logged against this day's week. */}
+            <StandingGoals monday={monday} day={on} />
             <GoalList
               noteKey={key}
               meta={notes[key]}
@@ -126,10 +129,7 @@ export function DayBoard() {
                 const body = await appendUnder(key, heading, text);
                 if (body) setNoteMeta(key, metaOf(body));
               }}
-              // What comes round every day, and a press for one of the
-              // week's, logged against the week this day sits in.
               headings={headings}
-              standing={(heading) => <StandingGoals heading={heading} monday={monday} day={on} />}
             />
           </div>
 

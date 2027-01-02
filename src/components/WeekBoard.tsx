@@ -56,7 +56,7 @@ export function WeekBoard() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8">
+      <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-9">
         <p className="eyebrow">Weekly goals</p>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="display text-[1.9rem] leading-none sm:text-[2.4rem]">
@@ -98,8 +98,9 @@ export function WeekBoard() {
           </button>
         </div>
 
-        {/* The week as something to keep: every goal gets a dot a day. */}
+        {/* What comes round every week, then the week's own categories. */}
         <div className="mt-7">
+          <StandingGoals monday={monday} />
           <GoalList
             noteKey={noteKey}
             meta={notes[noteKey]}
@@ -114,19 +115,18 @@ export function WeekBoard() {
             // The things that come round every week sit above the ones
             // written for this week alone.
             headings={headings}
-            standing={(heading) => <StandingGoals heading={heading} monday={monday} />}
           />
         </div>
 
         {/* Said once, at the foot of the page, rather than under every
             category that happens to have one. */}
         <p className="mt-6 text-xs text-faint">
-          Goals with <Repeat size={11} className="inline-block -translate-y-px text-faint" /> come
-          round every week and are kept on the{" "}
+          <Repeat size={11} className="inline-block -translate-y-px text-faint" /> Recurring goals
+          come round every week and are kept on the{" "}
           <Link href="/tracker" className="text-accentink underline underline-offset-4">
             Tracker
           </Link>
-          . Anything else belongs to this week alone.
+          . Everything under a category belongs to this week alone.
         </p>
 
         {writing && (
