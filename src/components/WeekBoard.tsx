@@ -113,6 +113,7 @@ export function WeekBoard() {
             }}
             // The things that come round every week sit above the ones
             // written for this week alone.
+            headings={headings}
             standing={(heading) => <StandingGoals heading={heading} monday={monday} />}
           />
         </div>

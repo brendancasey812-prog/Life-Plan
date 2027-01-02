@@ -102,7 +102,16 @@ export async function appendUnder(
       head.after(made);
       return made;
     }
-    return null;
+
+    // The page has never been written on, so the heading it belongs under
+    // does not exist yet. Make it, rather than dropping the goal at the
+    // bottom of the page under whatever happens to be last.
+    const head = doc.createElement("h3");
+    head.textContent = name;
+    const made = doc.createElement("ul");
+    made.setAttribute("data-type", "taskList");
+    doc.body.append(head, made);
+    return made;
   };
 
   const lists = doc.querySelectorAll('ul[data-type="taskList"]');

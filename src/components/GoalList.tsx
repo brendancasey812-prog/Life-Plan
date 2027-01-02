@@ -27,6 +27,7 @@ export function GoalList({
   dense = false,
   onAdd,
   standing,
+  headings,
 }: {
   noteKey: string;
   meta?: NoteMeta;
@@ -39,6 +40,12 @@ export function GoalList({
   onAdd?: (heading: string | null, text: string) => void;
   /** Anything that belongs under a heading before the goals written there. */
   standing?: (heading: string | null) => React.ReactNode;
+  /**
+   * The headings the page would be laid out under. A page nobody has written
+   * on yet has no outline to read them from, and without them a day would
+   * open with nothing on it — no standing goals, nowhere to type.
+   */
+  headings?: string[];
 }) {
   const goalDays = usePlan((s) => s.goalDays);
   const setGoalDay = usePlan((s) => s.setGoalDay);
@@ -62,7 +69,12 @@ export function GoalList({
     if (!sections.length) sections.push({ heading: null, goals: [] });
     sections[sections.length - 1].goals.push({ text: item.text, done: !!item.done, at });
   });
-  const shown = onAdd || standing ? sections : sections.filter((s) => s.goals.length);
+  const known = new Set(sections.map((s) => s.heading));
+  const blanks = (onAdd || standing ? (headings ?? []) : [])
+    .filter((name) => !known.has(name))
+    .map((heading) => ({ heading, goals: [] as { text: string; done: boolean; at: number }[] }));
+  const all = [...sections, ...blanks];
+  const shown = onAdd || standing ? all : all.filter((s) => s.goals.length);
 
   /** Ticks the page's own box, which is what a month or a year is kept by. */
   async function toggle(at: number, text: string) {

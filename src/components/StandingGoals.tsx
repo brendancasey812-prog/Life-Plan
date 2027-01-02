@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Repeat } from "lucide-react";
+import { Check, Plus, Repeat } from "lucide-react";
 import { weekDays } from "@/lib/calendarWeek";
 import { usePlan } from "@/lib/store";
 import { countAt, periodKey } from "@/lib/tracker";
@@ -13,7 +13,16 @@ import { countAt, periodKey } from "@/lib/tracker";
  * so the consistency reads the same whichever page it was marked on. Without
  * this the two lists would half-overlap and neither would be the answer.
  */
-export function StandingGoals({ heading, monday }: { heading: string | null; monday: string }) {
+export function StandingGoals({
+  heading,
+  monday,
+  day,
+}: {
+  heading: string | null;
+  monday: string;
+  /** Set on a day's page: one box for that day, not the whole week. */
+  day?: string;
+}) {
   const habits = usePlan((s) => s.habits);
   const log = usePlan((s) => s.tracker);
   const map = usePlan((s) => s.trees.map);
@@ -31,7 +40,7 @@ export function StandingGoals({ heading, monday }: { heading: string | null; mon
   );
   if (!mine.length) return null;
 
-  const days = weekDays(monday);
+  const days = day ? [day] : weekDays(monday);
 
   return (
     <ul className="mb-1">
@@ -50,7 +59,7 @@ export function StandingGoals({ heading, monday }: { heading: string | null; mon
               {habit.title}
               <span className="text-xs text-faint">
                 every {habit.cadence === "daily" ? "day" : "week"}
-                {target > 1 ? ` · ${target}×` : ""}
+                {habit.cadence !== "daily" && target > 1 ? ` · ${target}×` : ""}
               </span>
             </span>
 
@@ -80,6 +89,25 @@ export function StandingGoals({ heading, monday }: { heading: string | null; mon
                     </button>
                   );
                 })}
+              </span>
+            ) : day ? (
+              // A weekly target on a single day: one press logs one of them
+              // against the week this day belongs to.
+              <span className="flex shrink-0 items-center gap-2">
+                <button
+                  onClick={() => setTick(habit.id, week, count >= target ? 0 : count + 1)}
+                  aria-label={`Log one ${habit.title} · ${count} of ${target} this week`}
+                  className={`flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs transition ${
+                    count >= target
+                      ? "border-transparent bg-done text-white"
+                      : "border-edge2 text-muted hover:border-accent hover:text-accentink"
+                  }`}
+                >
+                  {count >= target ? <Check size={13} /> : <Plus size={13} />}
+                  <span className="tabular-nums">
+                    {count}/{target} this week
+                  </span>
+                </button>
               </span>
             ) : (
               <span className="flex shrink-0 items-center gap-1.5">

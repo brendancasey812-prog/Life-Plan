@@ -6,9 +6,10 @@ import { calendarWeekKey, iso, mondayOf, weekDays } from "@/lib/calendarWeek";
 import { mdyLong } from "@/lib/dates";
 import { useGoHome } from "@/lib/goHome";
 import { useHydrated } from "@/lib/hydrated";
-import { dayNoteKey } from "@/lib/notes";
+import { appendUnder, dayNoteKey, metaOf } from "@/lib/notes";
 import { usePlan } from "@/lib/store";
 import { GoalList } from "./GoalList";
+import { StandingGoals } from "./StandingGoals";
 import { NoteEditor } from "./NoteEditor";
 import { NoteGallery } from "./NoteGallery";
 
@@ -25,6 +26,7 @@ export function DayBoard() {
   const hydrated = useHydrated();
   const map = usePlan((s) => s.trees.map);
   const notes = usePlan((s) => s.notes);
+  const setNoteMeta = usePlan((s) => s.setNoteMeta);
 
   const today = hydrated ? iso(new Date()) : "";
   const [day, setDay] = useState("");
@@ -120,6 +122,14 @@ export function DayBoard() {
               noteKey={key}
               meta={notes[key]}
               empty="Nothing down for this day yet — press Write and say what it is for."
+              onAdd={async (heading, text) => {
+                const body = await appendUnder(key, heading, text);
+                if (body) setNoteMeta(key, metaOf(body));
+              }}
+              // What comes round every day, and a press for one of the
+              // week's, logged against the week this day sits in.
+              headings={headings}
+              standing={(heading) => <StandingGoals heading={heading} monday={monday} day={on} />}
             />
           </div>
 
