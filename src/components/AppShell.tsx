@@ -34,6 +34,7 @@ const MENUS = [
     label: "Goals",
     items: [
       { href: "/tracker", label: "Tracker" },
+      { href: "/report", label: "Report" },
       { href: "/day", label: "Daily" },
       { href: "/week", label: "Weekly" },
       { href: "/month", label: "Monthly" },
