@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ImageIcon, ListTree, PenLine, RotateCcw } from "lucide-react";
-import { iso } from "@/lib/calendarWeek";
+import { calendarWeekKey, iso, mondayOf, weekDays } from "@/lib/calendarWeek";
 import { mdyLong } from "@/lib/dates";
 import { useGoHome } from "@/lib/goHome";
 import { useHydrated } from "@/lib/hydrated";
@@ -31,6 +31,8 @@ export function DayBoard() {
   const on = day || today;
   const key = dayNoteKey(on);
   const [writing, setWriting] = useState(false);
+  const monday = mondayOf(new Date(`${on || iso(new Date())}T00:00:00`));
+  const weekKey = calendarWeekKey(monday);
   const [layout, setLayout] = useState(0);
 
   useGoHome("/day", () => {
@@ -44,6 +46,19 @@ export function DayBoard() {
       .filter((label): label is string => !!label);
     return [...areas, "Miscellaneous"];
   }, [map]);
+
+  /**
+   * What an untouched day starts as: three lines for what the day is for,
+   * then a line under each area of the plan. Empty lines are not goals, so
+   * they cost nothing if they go unused — they are there so filling the day
+   * in is typing, not deciding on a structure first.
+   */
+  const template = useMemo(() => {
+    const line = `<li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p></p></div></li>`;
+    const block = (name: string, lines: number) =>
+      `<h3>${name}</h3><ul data-type="taskList">${line.repeat(lines)}</ul>`;
+    return [block("Today", 3), ...headings.map((name) => block(name, 1))].join("");
+  }, [headings]);
 
   const step = (delta: number) =>
     setDay(iso(new Date(new Date(`${on}T00:00:00`).getTime() + delta * DAY)));
@@ -99,12 +114,28 @@ export function DayBoard() {
           </button>
         </div>
 
-        <div className="mt-7">
-          <GoalList
-            noteKey={key}
-            meta={notes[key]}
-            empty="Nothing down for this day yet — press Write and say what it is for."
-          />
+        <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div>
+            <GoalList
+              noteKey={key}
+              meta={notes[key]}
+              empty="Nothing down for this day yet — press Write and say what it is for."
+            />
+          </div>
+
+          {/* What the week is asking for, while the day is being written. */}
+          <aside className="lg:border-l lg:border-edge lg:pl-7">
+            <p className="eyebrow">This week</p>
+            <div className="mt-3">
+              <GoalList
+                noteKey={weekKey}
+                meta={notes[weekKey]}
+                days={weekDays(monday)}
+                dense
+                empty="Nothing set for the week."
+              />
+            </div>
+          </aside>
         </div>
 
         {writing && (
@@ -124,6 +155,7 @@ export function DayBoard() {
                 noteKey={key}
                 placeholder="What is today for?"
                 sections={{ names: headings, token: layout, auto: true }}
+                template={template}
               />
             </section>
 

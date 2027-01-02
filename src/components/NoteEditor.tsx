@@ -68,6 +68,7 @@ export function NoteEditor({
   noteKey,
   placeholder,
   sections,
+  template,
 }: {
   noteKey: string;
   placeholder: string;
@@ -78,6 +79,8 @@ export function NoteEditor({
    * is open, and would write over anything put under it.
    */
   sections?: { names: string[]; token: number; auto?: boolean };
+  /** What a page with nothing on it starts as, in place of bare headings. */
+  template?: string;
 }) {
   const setNoteMeta = usePlan((s) => s.setNoteMeta);
   const [loaded, setLoaded] = useState<{ key: string; body: NoteBody } | null>(null);
@@ -116,6 +119,7 @@ export function NoteEditor({
       initial={body}
       placeholder={placeholder}
       sections={sections}
+      template={template}
       setNoteMeta={setNoteMeta}
       saveState={saveState}
       setSaveState={setSaveState}
@@ -131,6 +135,7 @@ function Surface({
   initial,
   placeholder,
   sections,
+  template,
   setNoteMeta,
   saveState,
   setSaveState,
@@ -142,6 +147,7 @@ function Surface({
   initial: NoteBody;
   placeholder: string;
   sections?: { names: string[]; token: number; auto?: boolean };
+  template?: string;
   setNoteMeta: ReturnType<typeof usePlan.getState>["setNoteMeta"];
   saveState: SaveState;
   setSaveState: (s: SaveState) => void;
@@ -233,7 +239,8 @@ function Surface({
   useEffect(() => {
     if (!editor || !sections?.auto || !sections.names.length) return;
     if (editor.getText().trim()) return;
-    editor.chain().focus("end").insertContent(sections.names.map(sectionHtml).join("")).run();
+    const start = template ?? sections.names.map(sectionHtml).join("");
+    editor.chain().focus("end").insertContent(start).run();
     // Once, when the editor for this page is ready.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor]);
