@@ -46,7 +46,7 @@ const BANDS: { key: string; label: string; note: string; kinds: WidgetKind[] }[]
     key: "now",
     label: "This week",
     note: "What is in front of you",
-    kinds: ["tracker", "weekGoals", "weeklyGoals", "reminders", "scratch", "date"],
+    kinds: ["dayGoals", "tracker", "weekGoals", "weeklyGoals", "reminders", "scratch", "date"],
   },
   {
     key: "year",
@@ -256,7 +256,11 @@ function Today() {
   // board so the two cannot disagree about the same category.
   const [range, setRange] = useState<Range>("week");
   const areas = useAreas(range);
-  const rings = areas.filter((a) => a.total > 0);
+  // Every area, every time. Hiding the ones with nothing due made the
+  // Overview look as though the plan had two categories in it, and an area
+  // that is quiet is exactly the one worth seeing — it reads "—" rather than
+  // a percentage of nothing.
+  const rings = areas;
 
   return (
     <header className="pb-7">
@@ -288,7 +292,7 @@ function Today() {
                 key={r.id}
                 href={`/tracker#${encodeURIComponent(r.id)}`}
                 className="rounded-xl px-1 py-0.5 transition hover:bg-surface"
-                title={`${r.label}: ${r.done} of ${r.total}`}
+                title={r.total ? `${r.label}: ${r.done} of ${r.total}` : `${r.label}: nothing due`}
               >
                 <Ring
                   value={r.done}
@@ -296,7 +300,7 @@ function Today() {
                   size={58}
                   colour={areaColour(i)}
                   label={r.label}
-                  centre={`${Math.round((r.done / r.total) * 100)}%`}
+                  centre={r.total ? `${Math.round((r.done / r.total) * 100)}%` : "—"}
                 />
               </Link>
             ))}
