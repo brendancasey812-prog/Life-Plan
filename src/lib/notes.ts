@@ -56,6 +56,76 @@ export async function updateNote(key: string, patch: Partial<NoteBody>): Promise
  * already carries. They join the page's last checklist if it has one, so a
  * list that is added to stays one list.
  */
+/**
+ * Adds one goal to a page, under the heading it belongs to — so a goal typed
+ * on the weekly page lands in its own category and counts towards it, rather
+ * than at the bottom of the page under whatever happens to be last.
+ *
+ * The text goes in as text, never as markup: these pages render what is
+ * stored, and a goal is something a person typed.
+ */
+export async function appendUnder(
+  key: string,
+  heading: string | null,
+  line: string,
+): Promise<NoteBody | null> {
+  const text = line.trim();
+  if (!text || typeof DOMParser === "undefined") return null;
+  const current = (await readNote(key)) ?? EMPTY_NOTE;
+  const doc = new DOMParser().parseFromString(current.html, "text/html");
+
+  const item = doc.createElement("li");
+  item.setAttribute("data-checked", "false");
+  item.setAttribute("data-type", "taskItem");
+  const label = doc.createElement("label");
+  const box = doc.createElement("input");
+  box.type = "checkbox";
+  label.append(box, doc.createElement("span"));
+  const holder = doc.createElement("div");
+  const para = doc.createElement("p");
+  para.textContent = text;
+  holder.append(para);
+  item.append(label, holder);
+
+  /** The task list that belongs to a heading, made if it has none yet. */
+  const listFor = (name: string): Element | null => {
+    const wanted = name.trim().toLowerCase();
+    for (const head of Array.from(doc.querySelectorAll("h1, h2, h3, h4"))) {
+      if (head.textContent?.trim().toLowerCase() !== wanted) continue;
+      let at = head.nextElementSibling;
+      while (at && !/^h[1-4]$/i.test(at.tagName)) {
+        if (at.tagName === "UL" && at.getAttribute("data-type") === "taskList") return at;
+        at = at.nextElementSibling;
+      }
+      const made = doc.createElement("ul");
+      made.setAttribute("data-type", "taskList");
+      head.after(made);
+      return made;
+    }
+    return null;
+  };
+
+  const lists = doc.querySelectorAll('ul[data-type="taskList"]');
+  const into =
+    (heading ? listFor(heading) : null) ?? (lists.length ? lists[lists.length - 1] : null);
+
+  if (into) into.append(item);
+  else {
+    const made = doc.createElement("ul");
+    made.setAttribute("data-type", "taskList");
+    made.append(item);
+    doc.body.append(made);
+  }
+
+  // The page's plain text has to move with its markup: `updateNote` merges
+  // what it is given, and a page whose text still says it is empty reads as
+  // empty everywhere that summarises it.
+  return updateNote(key, {
+    html: doc.body.innerHTML,
+    text: [current.text.trimEnd(), text].filter(Boolean).join("\n"),
+  });
+}
+
 export async function appendTasks(key: string, lines: string[]): Promise<NoteBody | null> {
   const current = (await readNote(key)) ?? EMPTY_NOTE;
   const have = current.text.toLowerCase();

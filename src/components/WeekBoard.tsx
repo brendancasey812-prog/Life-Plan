@@ -1,12 +1,24 @@
 "use client";
 
+import Link from "next/link";
+
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight, ImageIcon, ListTree, PenLine, RotateCcw } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImageIcon,
+  ListTree,
+  PenLine,
+  Repeat,
+  RotateCcw,
+} from "lucide-react";
 import { calendarWeekKey, mondayOf, stepWeek, weekDays, weekLabel } from "@/lib/calendarWeek";
 import { GoalList } from "./GoalList";
+import { StandingGoals } from "./StandingGoals";
 import { useGoHome } from "@/lib/goHome";
 import { usePlan } from "@/lib/store";
+import { appendUnder, metaOf } from "@/lib/notes";
 import { NoteEditor } from "./NoteEditor";
 import { NoteGallery } from "./NoteGallery";
 
@@ -21,6 +33,7 @@ export function WeekBoard() {
   const setWeekFocus = usePlan((s) => s.setWeekFocus);
   const map = usePlan((s) => s.trees.map);
   const notes = usePlan((s) => s.notes);
+  const setNoteMeta = usePlan((s) => s.setNoteMeta);
   const [layout, setLayout] = useState(0);
   const [writing, setWriting] = useState(false);
 
@@ -92,8 +105,28 @@ export function WeekBoard() {
             meta={notes[noteKey]}
             days={days}
             empty="Nothing written for this week yet — press Write and put it down."
+            // A goal typed here gets its seven boxes at once, under the
+            // category it was typed in.
+            onAdd={async (heading, text) => {
+              const body = await appendUnder(noteKey, heading, text);
+              if (body) setNoteMeta(noteKey, metaOf(body));
+            }}
+            // The things that come round every week sit above the ones
+            // written for this week alone.
+            standing={(heading) => <StandingGoals heading={heading} monday={monday} />}
           />
         </div>
+
+        {/* Said once, at the foot of the page, rather than under every
+            category that happens to have one. */}
+        <p className="mt-6 text-xs text-faint">
+          Goals with <Repeat size={11} className="inline-block -translate-y-px text-faint" /> come
+          round every week and are kept on the{" "}
+          <Link href="/tracker" className="text-accentink underline underline-offset-4">
+            Tracker
+          </Link>
+          . Anything else belongs to this week alone.
+        </p>
 
         {writing && (
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">

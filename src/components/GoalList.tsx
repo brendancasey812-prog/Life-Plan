@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { goalDayKey } from "@/lib/goals";
 import { metaOf, readNote, updateNote } from "@/lib/notes";
 import { toggleOutlineItem } from "@/lib/outline";
@@ -25,6 +25,8 @@ export function GoalList({
   days,
   empty,
   dense = false,
+  onAdd,
+  standing,
 }: {
   noteKey: string;
   meta?: NoteMeta;
@@ -33,6 +35,10 @@ export function GoalList({
   empty: string;
   /** Tighter, and without the headings — for a card rather than a page. */
   dense?: boolean;
+  /** Given, each section gets a line to type a new goal straight into. */
+  onAdd?: (heading: string | null, text: string) => void;
+  /** Anything that belongs under a heading before the goals written there. */
+  standing?: (heading: string | null) => React.ReactNode;
 }) {
   const goalDays = usePlan((s) => s.goalDays);
   const setGoalDay = usePlan((s) => s.setGoalDay);
@@ -56,7 +62,7 @@ export function GoalList({
     if (!sections.length) sections.push({ heading: null, goals: [] });
     sections[sections.length - 1].goals.push({ text: item.text, done: !!item.done, at });
   });
-  const shown = sections.filter((s) => s.goals.length);
+  const shown = onAdd || standing ? sections : sections.filter((s) => s.goals.length);
 
   /** Ticks the page's own box, which is what a month or a year is kept by. */
   async function toggle(at: number, text: string) {
@@ -94,6 +100,8 @@ export function GoalList({
               </span>
             </div>
           )}
+
+          {standing?.(section.heading)}
 
           <ul>
             {section.goals.map((goal) => (
@@ -166,8 +174,33 @@ export function GoalList({
               </li>
             ))}
           </ul>
+          {onAdd && <AddGoal onAdd={(text) => onAdd(section.heading, text)} />}
         </section>
       ))}
     </div>
+  );
+}
+
+/** A line to type a goal straight into, which gets its boxes at once. */
+function AddGoal({ onAdd }: { onAdd: (text: string) => void }) {
+  const [text, setText] = useState("");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!text.trim()) return;
+        onAdd(text);
+        setText("");
+      }}
+      className="flex items-center gap-2.5 border-t border-edge py-2"
+    >
+      <Plus size={14} className="shrink-0 text-faint" />
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Add a goal…"
+        className="min-w-0 flex-1 bg-transparent text-[1.02rem] text-fg outline-none placeholder:text-faint"
+      />
+    </form>
   );
 }
