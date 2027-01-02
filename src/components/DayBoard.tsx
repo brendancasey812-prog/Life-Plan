@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ImageIcon, ListTree, PenLine, RotateCcw } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImageIcon,
+  ListTree,
+  PenLine,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
 import { calendarWeekKey, iso, mondayOf, weekDays } from "@/lib/calendarWeek";
 import { mdyLong } from "@/lib/dates";
 import { useGoHome } from "@/lib/goHome";
@@ -33,6 +41,7 @@ export function DayBoard() {
   const on = day || today;
   const key = dayNoteKey(on);
   const [writing, setWriting] = useState(false);
+  const [editing, setEditing] = useState(false);
   const monday = mondayOf(new Date(`${on || iso(new Date())}T00:00:00`));
   const weekKey = calendarWeekKey(monday);
   const [layout, setLayout] = useState(0);
@@ -105,8 +114,19 @@ export function DayBoard() {
             </button>
           )}
           <button
-            onClick={() => setWriting((v) => !v)}
+            onClick={() => setEditing((v) => !v)}
+            aria-pressed={editing}
             className={`ml-auto flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+              editing
+                ? "border-transparent bg-accent text-white"
+                : "border-edge text-muted hover:bg-surface2 hover:text-fg"
+            }`}
+          >
+            <SlidersHorizontal size={13} /> {editing ? "Done" : "Edit"}
+          </button>
+          <button
+            onClick={() => setWriting((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
               writing
                 ? "border-transparent bg-accent text-white"
                 : "border-edge text-muted hover:bg-surface2 hover:text-fg"
@@ -116,11 +136,18 @@ export function DayBoard() {
           </button>
         </div>
 
+        {editing && (
+          <p className="mt-4 rounded-xl bg-surface2 px-4 py-2.5 text-sm text-muted">
+            Type over anything to rename it, and use the bin to remove it. A renamed goal keeps the
+            days it was ticked on. Recurring rows carry their own settings — how often, how many,
+            which area.
+          </p>
+        )}
         <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div>
             {/* What comes round, then the day's own categories. A weekly
                 target gets one press here, logged against this day's week. */}
-            <StandingGoals monday={monday} day={on} />
+            <StandingGoals monday={monday} day={on} editing={editing} />
             <GoalList
               noteKey={key}
               meta={notes[key]}
@@ -130,6 +157,7 @@ export function DayBoard() {
                 if (body) setNoteMeta(key, metaOf(body));
               }}
               headings={headings}
+              editing={editing}
             />
           </div>
 

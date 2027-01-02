@@ -188,6 +188,8 @@ interface Actions {
   /** Records what a note page holds; null once the page is empty or gone. */
   /** Marks a written goal done, or not, on one day. */
   setGoalDay: (noteKey: string, line: string, day: string, on: boolean) => void;
+  /** Carries a goal's ticked days over when its wording changes. */
+  renameGoalDays: (noteKey: string, from: string, to: string) => void;
   addTrip: (
     trip: Pick<Trip, "countryId" | "year" | "label" | "done"> & { month?: number },
   ) => string;
@@ -684,6 +686,17 @@ export const usePlan = create<PlanStore>()(
               ? { ...s.goalDays, [key]: days }
               : withoutKeys(s.goalDays, [key]),
           };
+        }),
+
+      // A goal's days are filed under its wording, so a rename has to take
+      // them with it or a week's dots are orphaned by a fixed typo.
+      renameGoalDays: (noteKey, from, to) =>
+        set((s) => {
+          const was = goalDayKey(noteKey, from);
+          const now = goalDayKey(noteKey, to);
+          const days = s.goalDays[was];
+          if (!days || was === now) return {};
+          return { ...{ goalDays: { ...withoutKeys(s.goalDays, [was]), [now]: days } } };
         }),
 
       addTrip: ({ countryId, year, month, label, done }) => {

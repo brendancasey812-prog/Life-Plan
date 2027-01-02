@@ -10,6 +10,7 @@ import {
   ImageIcon,
   ListTree,
   PenLine,
+  SlidersHorizontal,
   Repeat,
   RotateCcw,
 } from "lucide-react";
@@ -36,6 +37,7 @@ export function WeekBoard() {
   const setNoteMeta = usePlan((s) => s.setNoteMeta);
   const [layout, setLayout] = useState(0);
   const [writing, setWriting] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const thisWeek = mondayOf();
   const monday = focused ?? thisWeek;
@@ -87,8 +89,19 @@ export function WeekBoard() {
             </button>
           )}
           <button
-            onClick={() => setWriting((v) => !v)}
+            onClick={() => setEditing((v) => !v)}
+            aria-pressed={editing}
             className={`ml-auto flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+              editing
+                ? "border-transparent bg-accent text-white"
+                : "border-edge text-muted hover:bg-surface2 hover:text-fg"
+            }`}
+          >
+            <SlidersHorizontal size={13} /> {editing ? "Done" : "Edit"}
+          </button>
+          <button
+            onClick={() => setWriting((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
               writing
                 ? "border-transparent bg-accent text-white"
                 : "border-edge text-muted hover:bg-surface2 hover:text-fg"
@@ -98,9 +111,16 @@ export function WeekBoard() {
           </button>
         </div>
 
+        {editing && (
+          <p className="mt-4 rounded-xl bg-surface2 px-4 py-2.5 text-sm text-muted">
+            Type over anything to rename it, and use the bin to remove it. A renamed goal keeps the
+            days it was ticked on. Recurring rows carry their own settings — how often, how many,
+            which area.
+          </p>
+        )}
         {/* What comes round every week, then the week's own categories. */}
         <div className="mt-7">
-          <StandingGoals monday={monday} />
+          <StandingGoals monday={monday} editing={editing} />
           <GoalList
             noteKey={noteKey}
             meta={notes[noteKey]}
@@ -115,6 +135,7 @@ export function WeekBoard() {
             // The things that come round every week sit above the ones
             // written for this week alone.
             headings={headings}
+            editing={editing}
           />
         </div>
 

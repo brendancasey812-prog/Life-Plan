@@ -10,10 +10,12 @@ import {
   ChevronRight,
   ImageIcon,
   PenLine,
+  SlidersHorizontal,
   RotateCcw,
   Sparkles,
 } from "lucide-react";
 import { useGoHome } from "@/lib/goHome";
+import { appendUnder, metaOf } from "@/lib/notes";
 import { usePlan } from "@/lib/store";
 import { useGoalPage, type Scope } from "@/lib/useGoalPage";
 import { GoalList } from "./GoalList";
@@ -41,8 +43,10 @@ export function GoalsBoard({ scope }: { scope: Scope }) {
   // The headings a goal page is laid out under: what the plan is built around,
   // plus one for everything that belongs to none of them.
   const map = usePlan((s) => s.trees.map);
+  const setNoteMeta = usePlan((s) => s.setNoteMeta);
   const [layout, setLayout] = useState(0);
   const [writing, setWriting] = useState(false);
+  const [editing, setEditing] = useState(false);
   const headings = useMemo(() => {
     const areas = (map.nodes[map.rootId]?.childIds ?? [])
       .map((id) => map.nodes[id]?.label)
@@ -107,8 +111,19 @@ export function GoalsBoard({ scope }: { scope: Scope }) {
             </button>
           )}
           <button
-            onClick={() => setWriting((v) => !v)}
+            onClick={() => setEditing((v) => !v)}
+            aria-pressed={editing}
             className={`ml-auto flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+              editing
+                ? "border-transparent bg-accent text-white"
+                : "border-edge text-muted hover:bg-surface2 hover:text-fg"
+            }`}
+          >
+            <SlidersHorizontal size={13} /> {editing ? "Done" : "Edit"}
+          </button>
+          <button
+            onClick={() => setWriting((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
               writing
                 ? "border-transparent bg-accent text-white"
                 : "border-edge text-muted hover:bg-surface2 hover:text-fg"
@@ -127,6 +142,13 @@ export function GoalsBoard({ scope }: { scope: Scope }) {
           <ArrowUpRight size={12} />
         </Link>
 
+        {editing && (
+          <p className="mt-4 rounded-xl bg-surface2 px-4 py-2.5 text-sm text-muted">
+            Type over anything to rename it, and use the bin to remove it. A renamed goal keeps the
+            days it was ticked on. Recurring rows carry their own settings — how often, how many,
+            which area.
+          </p>
+        )}
         {/* Done once or not at all: a month's goal and a year's each get the
             one tick the page itself already holds. */}
         <div className="mt-7">
@@ -134,6 +156,14 @@ export function GoalsBoard({ scope }: { scope: Scope }) {
             noteKey={noteKey}
             meta={meta}
             empty={`Nothing written for this ${unit} yet — press Write and put it down.`}
+            // A month's and a year's goals are typed in the same way as a
+            // week's: a line under the category they belong to.
+            onAdd={async (heading, text) => {
+              const body = await appendUnder(noteKey, heading, text);
+              if (body) setNoteMeta(noteKey, metaOf(body));
+            }}
+            headings={headings}
+            editing={editing}
           />
         </div>
 

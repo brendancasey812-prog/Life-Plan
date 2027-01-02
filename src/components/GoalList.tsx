@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { goalDayKey } from "@/lib/goals";
 import { metaOf, readNote, updateNote } from "@/lib/notes";
-import { toggleOutlineItem } from "@/lib/outline";
+import { removeOutlineItem, renameOutlineItem, toggleOutlineItem } from "@/lib/outline";
 import { usePlan } from "@/lib/store";
 import type { NoteMeta } from "@/lib/types";
 import { areaColour } from "./Dial";
@@ -27,6 +27,7 @@ export function GoalList({
   dense = false,
   onAdd,
   headings,
+  editing = false,
 }: {
   noteKey: string;
   meta?: NoteMeta;
@@ -37,6 +38,8 @@ export function GoalList({
   dense?: boolean;
   /** Given, each section gets a line to type a new goal straight into. */
   onAdd?: (heading: string | null, text: string) => void;
+  /** Turns each goal into something you can rename or remove. */
+  editing?: boolean;
   /**
    * The headings the page would be laid out under. A page nobody has written
    * on yet has no outline to read them from, and without them a day would
@@ -46,6 +49,7 @@ export function GoalList({
 }) {
   const goalDays = usePlan((s) => s.goalDays);
   const map = usePlan((s) => s.trees.map);
+  const renameGoalDays = usePlan((s) => s.renameGoalDays);
   const setGoalDay = usePlan((s) => s.setGoalDay);
   const setNoteMeta = usePlan((s) => s.setNoteMeta);
   const [busy, setBusy] = useState(false);
@@ -85,6 +89,40 @@ export function GoalList({
     .map((heading) => ({ heading, goals: [] as { text: string; done: boolean; at: number }[] }));
   const all = [...sections, ...blanks];
   const shown = onAdd ? all : all.filter((s) => s.goals.length);
+
+  /**
+   * Changes a goal's wording, taking its ticked days with it. The days are
+   * filed under the wording, so a fixed typo would otherwise orphan a week
+   * of dots.
+   */
+  async function rename(at: number, was: string, next: string) {
+    const wanted = next.replace(/\s+/g, " ").trim();
+    if (busy || !wanted || wanted === was) return;
+    setBusy(true);
+    try {
+      const body = await readNote(noteKey);
+      const done = body && renameOutlineItem(body.html, at, was, wanted);
+      if (!done) return;
+      renameGoalDays(noteKey, was, wanted);
+      setNoteMeta(noteKey, metaOf(await updateNote(noteKey, done)));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Takes a goal off the page for good. */
+  async function remove(at: number, text: string) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const body = await readNote(noteKey);
+      const done = body && removeOutlineItem(body.html, at, text);
+      if (!done) return;
+      setNoteMeta(noteKey, metaOf(await updateNote(noteKey, done)));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   /** Ticks the page's own box, which is what a month or a year is kept by. */
   async function toggle(at: number, text: string) {
@@ -131,13 +169,32 @@ export function GoalList({
                   dense ? "py-1" : "border-t border-edge py-2.5 first:border-t-0"
                 }`}
               >
-                <span
-                  className={`min-w-0 flex-1 ${dense ? "basis-24 truncate text-base" : "basis-40 text-[1.02rem]"} ${
-                    goal.done && !days ? "text-faint line-through" : "text-fg"
-                  }`}
-                >
-                  {goal.text}
-                </span>
+                {editing && !dense ? (
+                  <GoalText
+                    key={`edit-${goal.at}`}
+                    text={goal.text}
+                    onSave={(next) => void rename(goal.at, goal.text, next)}
+                  />
+                ) : (
+                  <span
+                    className={`min-w-0 flex-1 ${dense ? "basis-24 truncate text-base" : "basis-40 text-[1.02rem]"} ${
+                      goal.done && !days ? "text-faint line-through" : "text-fg"
+                    }`}
+                  >
+                    {goal.text}
+                  </span>
+                )}
+
+                {editing && !dense && (
+                  <button
+                    onClick={() => void remove(goal.at, goal.text)}
+                    disabled={busy}
+                    aria-label={`Remove ${goal.text}`}
+                    className="shrink-0 rounded-full p-1.5 text-faint transition hover:bg-dangersoft hover:text-dangerink"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                )}
 
                 {days ? (
                   <span className={`flex shrink-0 items-center ${dense ? "gap-1" : "gap-1.5"}`}>
@@ -198,6 +255,31 @@ export function GoalList({
         </section>
       ))}
     </div>
+  );
+}
+
+/**
+ * A goal's wording, while the page is being edited. It keeps what is typed
+ * to itself until the field is left or Enter is pressed, so every keystroke
+ * does not rewrite the page — and Escape puts the old wording back.
+ */
+function GoalText({ text, onSave }: { text: string; onSave: (next: string) => void }) {
+  const [draft, setDraft] = useState(text);
+  return (
+    <input
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => onSave(draft)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setDraft(text);
+          e.currentTarget.blur();
+        }
+      }}
+      aria-label={`Rename ${text}`}
+      className="min-w-0 flex-1 basis-40 rounded-lg border border-edge bg-surface2 px-2.5 py-1 text-[1.02rem] text-fg outline-none focus:border-accent"
+    />
   );
 }
 

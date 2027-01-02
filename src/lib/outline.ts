@@ -170,3 +170,82 @@ export function toggleOutlineItem(html: string, index: number, expected: string)
   }
   return doc.body.innerHTML;
 }
+
+/**
+ * A page's plain text, the way the editor would give it: one line a block.
+ *
+ * `updateNote` merges what it is handed and recomputes nothing, so a change
+ * that rewrites the markup has to hand back the text as well. Leaving it
+ * behind was a real bug once: the page's summary still claimed the old
+ * wording, and a page whose goals had all been removed went on reporting
+ * them.
+ */
+export function plainTextOf(html: string): string {
+  const doc = parse(html);
+  if (!doc) return "";
+  const lines: string[] = [];
+  const read = (el: Element) => {
+    for (const child of Array.from(el.children)) {
+      const tag = child.tagName.toLowerCase();
+      if (tag === "ul" || tag === "ol") read(child);
+      else lines.push((child.textContent ?? "").replace(/\s+/g, " ").trim());
+    }
+  };
+  read(doc.body);
+  return lines.filter(Boolean).join("\n");
+}
+
+/** The text of one line, wherever the markup keeps it. */
+function writeText(entry: { el: Element; kind: Kind }, next: string): void {
+  if (entry.kind === "task") {
+    const body = entry.el.querySelector("div") ?? entry.el;
+    const para = body.querySelector("p") ?? body;
+    para.textContent = next;
+    return;
+  }
+  entry.el.textContent = next;
+}
+
+/**
+ * Renames the line at `index`, keeping what it is — a ticked checklist item
+ * stays ticked, a bullet stays a bullet. Returns the page's new markup and
+ * text, or null if the page has changed since the caller read it.
+ */
+export function renameOutlineItem(
+  html: string,
+  index: number,
+  expected: string,
+  next: string,
+): { html: string; text: string } | null {
+  const doc = parse(html);
+  if (!doc) return null;
+  const entry = walk(doc.body)[index];
+  const wanted = next.replace(/\s+/g, " ").trim();
+  if (!entry || !wanted) return null;
+  if (entry.item.text !== clip(expected)) return null;
+  writeText(entry, wanted);
+  const out = doc.body.innerHTML;
+  return { html: out, text: plainTextOf(out) };
+}
+
+/**
+ * Takes the line at `index` off the page. A list left with nothing in it
+ * goes too, so removing the last goal under a heading does not leave an
+ * empty list behind for the editor to put a cursor in.
+ */
+export function removeOutlineItem(
+  html: string,
+  index: number,
+  expected: string,
+): { html: string; text: string } | null {
+  const doc = parse(html);
+  if (!doc) return null;
+  const entry = walk(doc.body)[index];
+  if (!entry) return null;
+  if (entry.item.text !== clip(expected)) return null;
+  const list = entry.el.parentElement;
+  entry.el.remove();
+  if (list && /^(ul|ol)$/i.test(list.tagName) && !list.querySelector("li")) list.remove();
+  const out = doc.body.innerHTML;
+  return { html: out, text: plainTextOf(out) };
+}
