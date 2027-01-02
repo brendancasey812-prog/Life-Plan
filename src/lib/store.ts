@@ -92,6 +92,7 @@ function defaultHabits(trees: Record<TreeId, Tree>): Habit[] {
     Object.values(map?.nodes ?? {}).find((n) => n.label === label)?.id ?? null;
 
   const seeds: [string, Cadence, number, string][] = [
+    ["Read", "daily", 1, "Personal Health"],
     ["Gym", "weekly", 3, "Personal Health"],
     ["Running", "weekly", 2, "Personal Health"],
     ["Basketball", "weekly", 1, "Personal Health"],
@@ -783,7 +784,7 @@ export const usePlan = create<PlanStore>()(
     }),
     {
       name: "life-plan-v1",
-      version: 24,
+      version: 25,
       partialize: (s): PlanState => ({
         settings: s.settings,
         focus: s.focus,
@@ -1057,6 +1058,26 @@ export const usePlan = create<PlanStore>()(
             log[habit.id] = rows;
           }
           state.tracker = log;
+        }
+
+        // Reading every day, asked for after the first four were seeded. It
+        // carries a fixed id rather than a generated one so two devices that
+        // both migrate before they next sync cannot end up with two of it.
+        if (version < 25 && !(state.habits ?? []).some((h) => h.id === "h_read")) {
+          const area = Object.values(state.trees?.map?.nodes ?? {}).find(
+            (n) => n.label === "Personal Health",
+          );
+          state.habits = [
+            {
+              id: "h_read",
+              title: "Read",
+              cadence: "daily",
+              target: 1,
+              categoryId: area?.id ?? null,
+              createdAt: Date.now(),
+            },
+            ...(state.habits ?? []),
+          ];
         }
 
         // The two roots were renamed. Only rename one that still carries its
